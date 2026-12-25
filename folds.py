@@ -1,43 +1,44 @@
-import csv,json,itertools,statistics
+import csv,json,statistics,random
 from collections import defaultdict
-from pathlib import Path
 from crops import CLASSES
 rows=list(csv.DictReader(open('metadata/images.csv')))
-# Conservative union of temporally adjacent same-model batches.
-byfile={r['file']:r for r in rows}
-links=list(csv.DictReader(open('scene-links.csv')))
-for pair in links:
- a,b=sorted(byfile[pair[k]]['group_id'] for k in ('left','right'))
- for r in rows:
-  if r['group_id']==b:r['group_id']=a
-for n in ['scene-links.csv','metadata/review_pairs.csv']:
- for pair in csv.DictReader(open(n)):
-  assert byfile[pair['left']]['group_id']==byfile[pair['right']]['group_id']
+from scene_groups import build
+build(rows)
 groups=defaultdict(list)
 for r in rows:groups[r['group_id']].append(r)
 def counts(ids):
  rs=sum([groups[g] for g in ids],[])
  return dict(images=len(rs),groups=len(ids),**{k:sum(int(r[k]) for r in rs) for k in CLASSES},ignore=sum(int(r['ignored'])+int(r['organic']) for r in rs))
 tot=counts(groups)
-def cost(c):return sum((c[k]/tot[k]-1/3)**2 for k in ['images',*CLASSES])
 ids=sorted(groups)
-opts={frozenset(s):counts(s) for n in range(1,len(ids)) for s in itertools.combinations(ids,n)}
-score={s:cost(c) for s,c in opts.items()}
-best=100
-for a in opts:
- if ids[0] not in a or score[a]>=best:continue
- rest=sorted(set(ids)-a)
- for n in range(len(rest)-1):
-  for other in itertools.combinations(rest[1:],n):
-   b=frozenset([rest[0],*other]);c=frozenset(rest)-b
-   v=score[a]+score[b]+score[c]
-   if v<best:best=v;folds=[a,b,c]
+rng=random.Random(17)
+best=float('inf')
+# Score image counts, five class counts and number of groups jointly.
+keys=['images',*CLASSES,'groups']
+shares={g:[counts([g])[k]/tot[k] for k in keys] for g in ids}
+for _ in range(1200):
+ rng.shuffle(ids)
+ trial=[set() for _ in range(3)]
+ weight=[[0.0]*len(keys) for _ in range(3)]
+ for g in ids:
+  k=min(range(3),key=lambda i:sum(a*b for a,b in zip(weight[i],shares[g])))
+  trial[k].add(g)
+  weight[k]=[a+b for a,b in zip(weight[k],shares[g])]
+ v=sum((x-1/3)**2 for part in weight for x in part)
+ if v<best:
+  best=v
+  folds=trial
 def save(p,rs):
  with open(p,'w') as f:
   w=csv.DictWriter(f,fieldnames=rs[0]);w.writeheader();w.writerows(rs)
 save('fold-counts.csv',[dict(split='train',**tot)]+[dict(split='OOF'+str(i),**counts(g)) for i,g in enumerate(folds)])
-save('taco-candidate.csv',[dict(image_id=r['image_id'],file=r['file'],group_id=r['group_id'],fold=next(i for i,g in enumerate(folds) if r['group_id'] in g),scene_review='pending',**{k:r[k] for k in CLASSES},ignore=int(r['ignored'])+int(r['organic'])) for r in rows])
-t=json.load(open('trial.json'))
+save('taco-candidate.csv',[dict(image_id=r['image_id'],file=r['file'],group_id=r['group_id'],fold=next(i for i,g in enumerate(folds) if r['group_id'] in g),preview_index=r['preview_index'],preview_block=r['preview_block'],scene_review='ai_preview_human_pending',**{k:r[k] for k in CLASSES},ignore=int(r['ignored'])+int(r['organic'])) for r in rows])
+print('Wrote candidate counts. Diagnostics below use the grouped rehearsal.')
+import os
+if not os.path.exists('trial-grouped.json'):
+ raise SystemExit(0)
+t=json.load(open('trial-grouped.json'))
+rows=list(csv.DictReader(open('taco-candidate.csv')))
 for k,f in enumerate(t['folds']):
  assert len(f)==24 and all(r['fold']==str(k) for r in rows if r['image_id'] in f)
 assert len(set(sum(t['folds'],[])))==72

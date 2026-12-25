@@ -4,7 +4,7 @@ Proposal v3 is for supervisor review. Official training and test release remain 
 
 ## Checks and provenance
 
-Run python -m unittest -q with NumPy, Pillow and ReportLab. The ML environment is pinned in requirements-runner.txt. Tests use fixtures. Only trial.sh has been exercised on real training images. The official five-arm workflow still requires an approved protocol and an end-to-end rehearsal.
+Run python -m unittest -q with NumPy, Pillow and ReportLab. The ML environment is pinned in requirements-runner.txt. Tests use fixtures. The only model fits exercised on real images are the TACO-only rehearsals. The official five-arm workflow still requires an approved protocol and an end-to-end rehearsal.
 
 The source checkout is ~/Final-Year-Project-PDK at 9fd864159c7498bcad6ecf8bafdcb433a78fbe53. Its scripts/sweep_detector_conf_gate_yolo26m.py lines 23 and 130 identify external_datasets/taco_field_clean_v1/test. scripts/build_taco_field_clean.py lines 66–78 select the first 120 eligible novel TACO IDs. runs/audits/yolo26m_conf_gate_alpha_sweep.json reports 120 images and 461 GT boxes. This differs from the 861 Wikimedia candidates. The original 120-ID list is unavailable. Use validation to freeze the new threshold.
 
@@ -12,9 +12,24 @@ Run audit.py from this directory with ../WasteWise-pilot/pilot400 and the origin
 
 Run review.py to generate Review.html locally and open it in a browser. The first item compares wc_org_36544443 with batch_5/000100.JPG. Decisions are local to that browser profile. Export CSV after each session. screening.csv is the blank queue. Count unique retained groups per visible class and flag fewer than 25. No annotations or eligibility decisions are implied by these files.
 
-Run folds.py with metadata/images.csv and trial.json. The provisional split keeps entire batches and their dHash connections together. It minimizes deviations from thirds for image and per-class box counts. After merging temporally adjacent batches, these eight conservative groups are not verified scenes. Never use taco-candidate.csv as the locked split. mapping.csv retains the pre-review hard cases and moves Food waste to ignore.
+Run folds.py to regenerate the proposed folds from the reviewed blocks and saved links. The script balances group, image and class counts with 1,200 seeded assignments. Never use taco-candidate.csv as the locked split. mapping.csv retains the pre-review hard cases and moves Food waste to ignore.
 
 ## TACO rehearsal only
+
+**Current rehearsal with revised groups.** Run bash trial.sh --grouped from a fresh checkout. The saved run in trial-grouped.json is the reference for timing and pipeline checks. The classifier was never trained. See [scene audit](Scenes.md) and [literature review](Related-work.md).
+
+|Held-out fold|Matched / GT|IoU [0.50,0.70) / [0.70,0.85) / [0.85,1]|Epoch s|Wall s|
+|---|---|---|---|---|
+|0|17 / 108|2 / 6 / 9|21.85|25.88|
+|1|20 / 53|4 / 4 / 12|21.17|24.43|
+|2|19 / 52|3 / 2 / 14|21.44|24.33|
+
+56 / 213 = 26.29%. Among the 56 matched objects only, the mean IoU is 0.8387 and median is 0.8779. Nine matches fall in the lowest IoU band. Each detector trained on 48 TACO images and predicted 24 held-out images. There are 72 distinct IDs, no group crossing folds, and no field or pilot images. The sample changed from the earlier rehearsal, so do not interpret the difference as an effect of splitting.
+
+### Superseded rehearsal and shared settings
+
+One group under the revised policy (scene_373) crossed folds 0 and 2 in the original rehearsal. This is a grouping conflict, not proof of an identical object. Preserve the first run for traceability only.
+
 
 Run bash trial.sh with the original TACO images and annotations, the generic COCO checkpoint and the paths in trial.py. CPU Apple M1, YOLO26m, SGD 0.001, batch 4, one epoch, 320 px, seed 17. Three disjoint sets of 24 drawn from earlier development folds. Each model saw 48 training images and evaluated the remaining 24. Native prediction at confidence 0.04. Greedy class-agnostic matching before padding at IoU ≥ 0.50. Training epoch log time includes validation. Wall time is the entire train call. This small pilot cannot forecast full-scale GPU runtime or paper performance.
 
@@ -34,6 +49,4 @@ In mapping.csv, n counts the full source annotation catalogue. n_available count
 
 ## Additional TACO scene checks
 
-scene.py reads TACO only. Of 1,389 photos, 416 have EXIF model and date fields. Five cross-batch adjacencies share a camera model within ten minutes (8 to 425 s). This is a conservative screening heuristic. Camera model and EXIF modification time cannot establish capture identity. The five pairs show different objects on preview. To limit leakage, folds.py keeps their batches together pending review. All eight dHash pairs and all five time-based pairs now stay within folds. None of the ten endpoints of the temporal pairs occurred in the 72-image rehearsal.
-
-The new fold 1 is one large batch component. It needs a finer scene review before approval. The small rehearsal used the earlier development folds archived in metadata/images.csv. The proposed full training folds are only in taco-candidate.csv. No validation or field example enters either TACO split.
+[Scenes.md](Scenes.md) documents source checks, human review limits and the replacement of the eight-component batch split. [Related-work.md](Related-work.md) covers the eight items on page 05 and an introduction draft.

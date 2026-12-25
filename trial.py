@@ -8,11 +8,16 @@ import torch
 root=Path(__file__).resolve().parent
 data=Path.home()/'Final-Year-Project-PDK/data/conference_v2/dev_datasets/taco_official'
 pt=Path.home()/'Downloads/Workspaces/VinAI/Day08/models/yolo26m.pt'
-dest=root/'trial-work'
-dest.mkdir(exist_ok=True)
+grouped='--grouped' in sys.argv
+dest=root/'trial-work'/('grouped' if grouped else 'original')
+dest.mkdir(parents=True,exist_ok=False)
 torch.set_num_threads(4)
 def rows(name):return list(csv.DictReader((root/'metadata'/name).open()))
 images=rows('images.csv')
+if grouped:
+ images=[dict(r,split='train') for r in csv.DictReader((root/'taco-candidate.csv').open())]
+ assert all(len({r['fold'] for r in images if r['group_id']==g})==1 for g in {r['group_id'] for r in images})
+
 source=json.loads((data/'annotations.json').read_text())
 classes={r['id']:r['name'] for r in source['categories']}
 labels_by_name={r['category']:r['proposed'] for r in csv.DictReader((root/'mapping.csv').open())}
@@ -66,5 +71,6 @@ for k in range(3):
  for x in pred:
   g=gt[Path(x.path).stem];n+=len(g)
   vals.extend(t for status,_,_,t in match(g,dict(enumerate(x.boxes.xyxy.tolist()))) if status=='matched')
- result['reports'].append(dict(k=k,seconds=elapsed,gt=n,matched=len(vals),iou=vals))
- (root/'trial.json').write_text(json.dumps(result,indent=2))
+ epoch_time=float(next(csv.DictReader((Path(model.trainer.save_dir)/'results.csv').open()))['time'])
+ result['reports'].append(dict(k=k,seconds=elapsed,epoch_seconds=epoch_time,gt=n,matched=len(vals),iou=vals))
+ (root/('trial-grouped.json' if grouped else 'trial-repeat.json')).write_text(json.dumps(result,indent=2))
