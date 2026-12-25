@@ -1,22 +1,54 @@
 <!doctype html><html lang=vi><meta charset=utf-8><title>WasteWise • Lọc field</title>
 <style>body{background:#10242e;color:white;font:16px/1.5 system-ui;margin:2vw}main{display:grid;grid-template-columns:2fr 1fr;gap:24px}img{width:100%;height:69vh;object-fit:contain;background:#08161e}button,input,select{font:inherit;padding:7px;margin:4px;border:0;border-radius:5px}button{cursor:pointer;background:#95e7cc}label{display:inline-block;padding:7px;background:#22404c;margin:4px}a{color:#ace4fa}small{color:#fbc978}#ref img{height:23vh}progress{width:100%}h2{margin:0}</style>
 <h2>WasteWise · Lọc ảnh field</h2><div id=stats></div><progress id=bar max=688></progress>
-<main><section><img id=photo><br><button id=prev>← Trước</button><input id=num type=number min=1 max=688 style="width:75px"><button id=next>Sau →</button> <button id=todo>Ảnh chưa lọc</button> <button id=save>Xuất CSV</button></section>
-<section><div id=meta></div><div id=ref>Kiểm tra trùng với TACO batch_5/000100.JPG (dHash 6)<img src="REF_HERE"></div>
+<main><section><img id=photo><br><button id=prev>← Trước</button><input id=num type=number min=1 max=688 style="width:75px"><button id=next>Sau →</button> <button id=todo>Ảnh chưa lọc</button> <button id=compare>Ảnh cần đối chiếu</button><button id=save>Xuất CSV</button>
+<button id=backup>Sao lưu</button><button id=restore>Khôi phục</button><input type=file id=loadfile accept=".json" hidden>
+<div id=warning></div></section>
+<section><div id=meta></div><div id=ref></div>
 <div id=checks></div><input id=who placeholder="Tên người lọc"><br><button id=keep>Dùng [Enter]</button><select id=why><option value="">Lý do loại</option><option>Không có rác</option><option>Tranh hoặc ảnh ghép</option><option>Trùng</option><option>Giấy phép không phù hợp</option></select><button id=drop>Loại</button>
 <p id=state></p><small>Chọn tất cả vật liệu nhìn thấy. Chọn ignore nếu chỉ có vật ngoài 5 lớp hoặc chưa rõ. Mã ảnh chứa từ khóa tìm kiếm, không dùng để đoán lớp. Tự lưu trong trình duyệt sau mỗi quyết định. Xuất CSV để sao lưu.</small></section></main>
 <script>
 const rows=DATA_HERE, key='ww688-v3-',labels=['plastic','glass','metal','paper','cardboard','ignore'],el=id=>document.getElementById(id);
+const refs=REFERENCES_HERE, warnings=WARNINGS_HERE;
 let i=0;for(let r of rows)Object.assign(r,JSON.parse(localStorage.getItem(key+r.id)||'{}'));
 el('who').value=localStorage.getItem(key+'who')||'';
 function show(n){
 i=Math.max(0,Math.min(n,687));let r=rows[i];el('num').value=i+1;el('photo').src=r.path;el('meta').textContent=r.id+' · '+r.group_id+' · '+r.license;
-el('ref').hidden=i!==0;el('checks').innerHTML=labels.map((c,j)=>'<label><input type=checkbox '+(r.classes.split('|').includes(c)?'checked':'')+'>'+ (j+1)+' '+c+'</label>').join('');
+el('warning').textContent=warnings[r.id]?'Cùng tên tác giả với '+warnings[r.id]+' ảnh pilot. Chỉ kiểm tra nguồn, chưa kết luận trùng.':'';
+el('ref').replaceChildren();
+for(let [label,path] of refs[r.id]||[]){
+ let link=document.createElement('a'),picture=document.createElement('img');
+ link.href=path;link.target='_blank';link.rel='noopener';link.textContent=label;
+ picture.src=path;picture.alt='Ảnh đối chiếu';link.appendChild(picture);el('ref').appendChild(link);
+}
+el('checks').innerHTML=labels.map((c,j)=>'<label><input type=checkbox '+(r.classes.split('|').includes(c)?'checked':'')+'>'+ (j+1)+' '+c+'</label>').join('');
 el('why').value=r.decision==='drop'?r.reason:'';el('state').textContent=r.decision?r.decision+' · '+r.reason:'Chưa lọc';
 let done=rows.filter(x=>x.decision).length;el('bar').value=done;el('stats').textContent=done+'/688 đã lọc · Số nhóm giữ lại (mục tiêu 25/lớp) · '+labels.slice(0,5).map(c=>c+' '+new Set(rows.filter(x=>x.decision==='keep'&&x.classes.split('|').includes(c)).map(x=>x.group_id)).size).join(' · ')}
 function mark(keep){let classes=labels.filter((c,j)=>document.querySelectorAll('#checks input')[j].checked).join('|'),reviewer=el('who').value.trim(),reason=keep?'Có rác, ảnh sử dụng được':el('why').value;if(!reviewer||!reason||keep&&!classes)return alert('Điền tên, chọn lớp nếu giữ hoặc lý do nếu loại.');
 let r=rows[i],a={decision:keep?'keep':'drop',reason,classes,reviewer};localStorage.setItem(key+r.id,JSON.stringify(a));localStorage.setItem(key+'who',reviewer);Object.assign(r,a);show(i+1)}
-el('keep').onclick=()=>mark(true);el('drop').onclick=()=>mark(false);el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);el('num').onchange=e=>show(+e.target.value-1);el('todo').onclick=()=>show(rows.findIndex(x=>!x.decision));
-document.onkeydown=e=>{if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName)&&e.target.type!=='checkbox')return;if(/^[1-6]$/.test(e.key))document.querySelectorAll('#checks input')[+e.key-1].click();if(e.key==='Enter'&&!e.repeat)mark(true)};
+el('keep').onclick=()=>mark(true);el('drop').onclick=()=>mark(false);el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);el('num').onchange=e=>show(+e.target.value-1);el('todo').onclick=()=>{let k=rows.findIndex(x=>!x.decision);if(k<0)return alert('Đã lọc hết. Hãy xuất CSV.');show(k)};
+el('compare').onclick=()=>{for(let j=1;j<=rows.length;j++){let k=(i+j)%rows.length;if(refs[rows[k].id])return show(k)}};
+el('backup').onclick=()=>{
+ const snapshot=rows.filter(x=>x.decision).map(({id,decision,classes,reason,reviewer})=>({id,decision,classes,reason,reviewer}));
+ const a=document.createElement('a');a.download='ww688-backup.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot)],{type:'application/json'}));a.click()
+};
+el('restore').onclick=()=>el('loadfile').click();
+el('loadfile').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;
+ try{
+  const incoming=JSON.parse(await file.text()),seen=new Set(),changes=[];
+  if(!Array.isArray(incoming)||incoming.length>rows.length)throw Error('Sai định dạng');
+  for(let {id,decision,classes,reason,reviewer} of incoming){
+    let r=rows.find(x=>x.id===id);
+    if(!r||seen.has(id)||!['keep','drop'].includes(decision)||typeof classes!=='string'||(decision==='keep'&&!classes)||
+       (classes&&classes.split('|').some(x=>!labels.includes(x)))||typeof reason!=='string'||!reason.trim()||typeof reviewer!=='string'||!reviewer.trim())throw Error('Bản sao không hợp lệ');
+    seen.add(id);if(!r.decision)changes.push([r,{decision,classes,reason,reviewer}]);
+  }
+  for(let [r,a] of changes){localStorage.setItem(key+r.id,JSON.stringify(a));Object.assign(r,a)}
+  show(rows.findIndex(x=>!x.decision));alert('Khôi phục '+changes.length+' ảnh. Giữ nguyên mọi quyết định đã có.');
+ }catch(err){alert('Không khôi phục được. '+err.message)}finally{e.target.value=''}
+};
+document.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName)&&e.target.type!=='checkbox')return;if(/^[1-6]$/.test(e.key))document.querySelectorAll('#checks input')[+e.key-1].click();if(e.key==='Enter'&&!e.repeat){e.preventDefault();mark(true)}};
 el('save').onclick=()=>{let cols=Object.keys(rows[0]).filter(c=>c!=='path'),csv=[cols,...rows.map(x=>cols.map(c=>x[c]))].map(a=>a.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.download='field-review.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.click()};show(rows.findIndex(r=>!r.decision));
 </script></html>
