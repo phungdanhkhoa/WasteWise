@@ -2,7 +2,17 @@ import csv,json,itertools,statistics
 from collections import defaultdict
 from pathlib import Path
 from crops import CLASSES
-rows=list(csv.DictReader(open('../M1/images.csv')))
+rows=list(csv.DictReader(open('metadata/images.csv')))
+# Conservative union of temporally adjacent same-model batches.
+byfile={r['file']:r for r in rows}
+links=list(csv.DictReader(open('scene-links.csv')))
+for pair in links:
+ a,b=sorted(byfile[pair[k]]['group_id'] for k in ('left','right'))
+ for r in rows:
+  if r['group_id']==b:r['group_id']=a
+for n in ['scene-links.csv','metadata/review_pairs.csv']:
+ for pair in csv.DictReader(open(n)):
+  assert byfile[pair['left']]['group_id']==byfile[pair['right']]['group_id']
 groups=defaultdict(list)
 for r in rows:groups[r['group_id']].append(r)
 def counts(ids):

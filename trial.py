@@ -11,9 +11,15 @@ pt=Path.home()/'Downloads/Workspaces/VinAI/Day08/models/yolo26m.pt'
 dest=root/'trial-work'
 dest.mkdir(exist_ok=True)
 torch.set_num_threads(4)
-def rows(name):return list(csv.DictReader((root.parent/'M1'/name).open()))
+def rows(name):return list(csv.DictReader((root/'metadata'/name).open()))
 images=rows('images.csv')
-objects=rows('objects.csv')
+source=json.loads((data/'annotations.json').read_text())
+classes={r['id']:r['name'] for r in source['categories']}
+labels_by_name={r['category']:r['proposed'] for r in csv.DictReader((root/'mapping.csv').open())}
+objects=[]
+for a in source['annotations']:
+ i=str(a['image_id'])
+ objects.append(dict(image_id=i,object_id=i+'_'+str(a['id']),label=labels_by_name[classes[a['category_id']]],**dict(zip('xywh',a['bbox']))))
 dims={str(r['id']):(r['width'],r['height']) for r in json.loads((data/'annotations.json').read_text())['images']}
 folds=[];gt={}
 for k in range(3):
@@ -29,6 +35,9 @@ for k in range(3):
   for obj in objects:
    if obj['image_id']!=i or obj['label'] not in CLASSES:continue
    x,y,a,b=[float(obj[t]) for t in 'xywh']
+   right,bottom=min(w,x+a),min(h,y+b)
+   x,y=max(0,x),max(0,y)
+   a,b=right-x,bottom-y
    labels.append(f"{CLASSES.index(obj['label'])} {(x+a/2)/w} {(y+b/2)/h} {a/w} {b/h}")
    gt[i][obj['object_id']]=(x,y,x+a,y+b)
   for folder in ['images','labels']:(dest/str(k)/folder).mkdir(exist_ok=True,parents=True)

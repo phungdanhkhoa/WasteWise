@@ -8,16 +8,32 @@ def records(n):return json.loads((M/(n+'_manifest.json')).read_text())['records'
 def write(n,rows):
  with (R/n).open('w') as f:
   w=csv.DictWriter(f,fieldnames=rows[0]);w.writeheader();w.writerows(rows)
-status=read(R.parent/'WasteWise-data-review/field-status.csv')
+status=read(R/'metadata/field-status.csv')
 meta={x['candidate_id']:x for x in read(F/'data/conference_v2/field_review/all_candidates_review.csv')}
 field=records('field_holdout')
 byid={r['sample_id']:r for r in field}
 def ref(r):return (r['sample_id'],{r['file_sha256']},r['exif_pixel_sha256'],int(r['dhash64_hex'],16))
 pilot=[json.loads(s) for s in (R.parent/'WasteWise-pilot/pilot400/manifest.jsonl').read_text().splitlines()]
 # Recompute pilot signatures with the same EXIF orientation and dHash bit order as field.
-import sys
-sys.path.insert(0,str(R.parent/'WasteWise-data-review'))
-from screen import fingerprint
+
+import json,csv,hashlib,itertools
+from collections import defaultdict,Counter
+from PIL import Image,ImageOps
+def fingerprint(p,expected):
+    if hashlib.sha256(p.read_bytes()).hexdigest()!=expected:
+        raise ValueError(f'File changed: {p.name}')
+    with Image.open(p) as im:
+        rgb=ImageOps.exif_transpose(im).convert('RGB')
+    w,h=rgb.size
+    px=hashlib.sha256(f'RGB:{w}x{h}:'.encode()+rgb.tobytes()).hexdigest()
+    z=rgb.convert('L').resize((9,8),Image.Resampling.LANCZOS).tobytes()
+    dh=0
+    for j in range(72):
+        if j%9!=8:
+            dh=(dh<<1)|int(z[j+1]>z[j])
+    return px,dh
+
+
 p=[(r['id'],{r['sha256'],r['source_sha256']},*fingerprint(R.parent/'WasteWise-pilot/pilot400/images'/r['file'],r['sha256'])) for r in pilot]
 sources={'TACO':list(map(ref,records('dev_train')+records('dev_val'))),'pilot':p,'arm_a_train':list(map(ref,records('arm_a_train'))),'arm_a_val':list(map(ref,records('arm_a_val')))}
 hits=[];stats=[]

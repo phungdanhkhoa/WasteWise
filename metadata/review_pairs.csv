@@ -1,0 +1,9 @@
+left,right,distance
+batch_2/000008.JPG,batch_5/000097.JPG,5
+batch_2/000008.JPG,batch_7/000096.JPG,5
+batch_5/000097.JPG,batch_5/000100.JPG,5
+batch_5/000097.JPG,batch_7/000096.JPG,6
+batch_6/000019.JPG,batch_6/000047.JPG,2
+batch_6/000029.JPG,batch_6/000097.JPG,4
+batch_6/000069.JPG,batch_6/000100.JPG,0
+batch_7/000000.JPG,batch_8/000005.jpg,0
