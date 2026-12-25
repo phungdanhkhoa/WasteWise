@@ -1,0 +1,178 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WasteWise • Lọc field nhanh</title>
+<style>
+:root{color-scheme:dark;font:16px/1.35 system-ui;background:#0c1720;color:#edf4f8}
+*{box-sizing:border-box}body{margin:auto;max-width:1600px;padding:16px}h1{font-size:1.45rem;margin:0}h2{font-size:1.1rem;margin:.35em 0}
+header{position:sticky;top:0;background:#0c1720;padding:8px 0;z-index:1}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(340px,1fr);gap:16px}
+section{min-width:0;padding:12px;background:#142733;border-radius:12px}
+img{display:block;max-width:100%;background:#08161e;object-fit:contain;border-radius:5px}
+#photo{width:100%;height:min(64vh,720px)}#ref img{width:100%;height:24vh}a{color:#90dcff}
+#bar{width:100%;height:12px;accent-color:#6dd6bd}.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+button,input,select{font:inherit;border:1px solid #658098;border-radius:6px;padding:8px;color:inherit;background:#233f50}
+button{cursor:pointer;font-weight:650}button:hover{background:#3e6272}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffc66a;outline-offset:2px}
+button.good{background:#13634f}button.bad{background:#763f35}button.danger{background:#55352d}
+button small{font-weight:normal}input#num{width:85px}#who{width:100%;max-width:400px}
+#checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}#checks label{background:#233f50;border:1px solid #486577;padding:9px;border-radius:6px;display:flex;gap:7px;align-items:center;cursor:pointer}
+#checks label:has(input:checked){background:#13634f;outline:1px solid #7bd8ba}#checks input{width:20px;height:20px;accent-color:#83ebbf;margin:0}
+#state,#message{min-height:1.5em}#message{color:#ffd080;font-weight:bold}#warning{color:#ffd080}#meta{overflow-wrap:anywhere}#ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.muted{color:#bacbd8}kbd{background:#0c1720;color:#e9edee;padding:2px 5px;border:1px solid #6d8799;border-radius:4px;margin-right:3px;font:0.9rem monospace}
+#shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}
+#groupInfo{color:#abd8e2}#coverage{color:#abc9db;font-size:.9rem}
+@media(max-width:880px){main{grid-template-columns:1fr}#photo{height:52vh}header{position:static}}
+</style>
+<header><h1>WasteWise · Lọc ảnh nhanh</h1><div id="stats" aria-live="polite"></div><progress id="bar"></progress><div id="coverage"></div></header>
+<main>
+<section aria-label="Ảnh hiện tại"><img id="photo" alt="Ảnh cần người lọc xem"><div class="row">
+<button id="prev">← Trước</button><input id="num" type="number" min="1" aria-label="Số thứ tự ảnh"><button id="next">Sau →</button>
+<button id="todo"><kbd>N</kbd> Chưa lọc</button><button id="group"><kbd>G</kbd> Cùng nhóm</button><button id="compare"><kbd>C</kbd> Đối chiếu</button>
+</div><div id="meta"></div><div id="groupInfo"></div><p id="warning"></p><div id="ref"></div>
+<div class="row"><button id="undo"><kbd>Z</kbd> Hoàn tác</button><button id="save"><kbd>X</kbd> Xuất CSV</button><button id="backup"><kbd>B</kbd> Sao lưu</button><button id="restore">Nhập bản sao JSON</button><input type="file" id="loadfile" accept=".json,application/json" hidden></div>
+<p class="muted">Bản nhanh lưu riêng, không ghi đè bản Review.html. Nếu đã làm bên bản cũ, hãy Sao lưu ở bản cũ rồi nhập JSON ở đây. Nhập chỉ bổ sung hàng chưa có quyết định; không ghi đè.</p>
+</section>
+<section aria-label="Quyết định của người lọc">
+<label for="who">Tên người lọc (nhập rồi Enter)</label><br><input id="who" placeholder="Tên người lọc" autocomplete="off">
+<h2>Vật liệu nhìn thấy</h2><div id="checks"></div>
+<div class="row"><button class="good" id="keep"><kbd>Enter</kbd> Giữ ảnh</button></div>
+<h2>Lý do loại ảnh</h2>
+<div id="reasons" class="row"></div>
+<div id="state" aria-live="polite"></div><div id="message" role="status"></div>
+<h2>Phím thao tác</h2>
+<div id="shortcuts"><span><kbd>1–6</kbd> Vật liệu</span><span><kbd>Enter</kbd> Giữ</span><span><kbd>Q/W/E/R</kbd> Loại</span><span><kbd>←/→</kbd> Lùi/tới</span><span><kbd>N</kbd> Chưa lọc</span><span><kbd>G</kbd> Cùng nhóm</span><span><kbd>C</kbd> Đối chiếu</span><span><kbd>Z</kbd> Hoàn tác</span><span><kbd>B</kbd> Sao lưu</span><span><kbd>X</kbd> Xuất CSV</span></div>
+<p class="muted">Phải nhìn ảnh rồi quyết định. Không có AI tự lọc, không có lựa chọn xếp lớp mặc định. Mã ảnh/nhóm hoặc từ khóa nguồn không phải nhãn. Chọn tất cả vật liệu nhìn thấy; ignore nếu ngoài năm lớp hoặc chưa rõ. So sánh ảnh chỉ hỗ trợ quyết định thủ công, không tự loại cả nhóm.</p>
+<p class="muted">Nhấn Q/W/E/R trực tiếp lưu lý do loại đang hiển thị. Sau lưu sẽ chuyển đến ảnh chưa lọc kế tiếp; hoàn tác Z trả lại quyết định trước đó của lần vừa sửa, kể cả thay đổi trên ảnh đã lọc.</p>
+</section></main>
+<script>
+'use strict';
+const rows=DATA_HERE, refs=REFERENCES_HERE, warnings=WARNINGS_HERE;
+const KEY='ww688-fast-v1-', labels=['plastic','glass','metal','paper','cardboard','ignore'],
+ reasons={'q':'Không có rác','w':'Tranh hoặc ảnh ghép','e':'Trùng','r':'Giấy phép không phù hợp'},
+ cols=['id','group_id','license','source','decision','reason','classes','reviewer'];
+const el=id=>document.getElementById(id), byId=new Map(rows.map((r,k)=>[r.id,k]));
+let i=0, history=[], storageOK=true, loadedID=null;
+const decisionOf=r=>({decision:r.decision||'',classes:r.classes||'',reason:r.reason||'',reviewer:r.reviewer||''});
+const emptyDecision={decision:'',classes:'',reason:'',reviewer:''};
+const validDecision=a=>a&&['keep','drop'].includes(a.decision)&&typeof a.classes==='string'&&
+ (!a.classes||a.classes.split('|').every(c=>labels.includes(c)))&&
+ (!a.classes||new Set(a.classes.split('|')).size===a.classes.split('|').length)&&
+ (a.decision!=='keep'||a.classes)&&typeof a.reason==='string'&&a.reason.trim()&&
+ typeof a.reviewer==='string'&&a.reviewer.trim();
+function message(s){el('message').textContent=s}
+function safeStore(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}
+catch(err){storageOK=false;message('Không lưu được trên trình duyệt. Dừng lọc và kiểm tra thiết lập lưu trữ.');return false}}
+try{
+ for(const r of rows){const value=localStorage.getItem(KEY+r.id);if(value){const a=JSON.parse(value);if(!validDecision(a))throw Error('Invalid decision');Object.assign(r,a)}}
+ el('who').value=localStorage.getItem(KEY+'who')||'';
+}catch(err){storageOK=false;message('Không đọc được dữ liệu trình duyệt. Hãy xuất bản sao cũ và mở trong trình duyệt hỗ trợ lưu trữ; không lọc tiếp.')}
+el('num').max=rows.length;el('bar').max=rows.length;
+function refresh(){
+ const kept=rows.filter(r=>r.decision==='keep'),drop=rows.filter(r=>r.decision==='drop').length;
+ const done=kept.length+drop;el('bar').value=done;
+ el('stats').textContent=done+'/'+rows.length+' đã lọc ('+Math.round(100*done/rows.length)+'%) · Giữ '+kept.length+' · Loại '+drop+' · Chưa lọc '+(rows.length-done);
+ el('coverage').textContent='Nhóm giữ theo vật liệu (mục tiêu 25/lớp, chưa adjudication): '+labels.slice(0,5).map(c=>c+' '+new Set(kept.filter(r=>r.classes.split('|').includes(c)).map(r=>r.group_id)).size).join(' · ');
+ el('undo').disabled=!history.length;
+}
+function show(n,clearStatus=true){
+ if(clearStatus&&storageOK)message('');
+ i=Math.max(0,Math.min(rows.length-1,n));let r=rows[i];
+ el('num').value=i+1;
+ const pic=el('photo');loadedID=null;pic.src=r.path;
+ pic.decode().then(()=>{if(rows[i].id===r.id&&pic.complete&&pic.naturalWidth>0)loadedID=r.id})
+  .catch(()=>{if(rows[i].id===r.id)message('Ảnh chưa tải được. Không lưu quyết định; kiểm tra đường dẫn rồi thử lại.')});
+ el('meta').textContent=r.id+' · '+r.group_id+' · '+r.license;
+ const group=rows.filter(v=>v.group_id===r.group_id);
+ el('groupInfo').textContent='Nhóm '+group.length+' ảnh · '+group.filter(v=>v.decision).length+' đã lọc. G để xem từng ảnh cùng nhóm.';
+ el('warning').textContent=warnings[r.id]?'Cùng tên tác giả với '+warnings[r.id]+' ảnh pilot. Chỉ kiểm tra nguồn, chưa kết luận trùng.':'';
+ el('ref').replaceChildren();
+ for(const [label,path] of refs[r.id]||[]){
+  const link=document.createElement('a'),pic=document.createElement('img');
+  link.href=path;link.target='_blank';link.rel='noopener';link.textContent=label;
+  pic.src=path;pic.alt='Ảnh đối chiếu';link.appendChild(pic);el('ref').appendChild(link)
+ }
+ if(!refs[r.id])el('ref').textContent='Không có cặp đối chiếu đã ghi cho ảnh này.';
+ el('checks').replaceChildren();
+ labels.forEach((c,j)=>{const lab=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=r.classes.split('|').includes(c);
+  lab.append(box,document.createTextNode((j+1)+' '+c));el('checks').appendChild(lab)});
+ el('state').textContent=r.decision?'Đã lưu: '+(r.decision==='keep'?'Giữ':'Loại')+' · '+r.reason+' · '+r.reviewer:'Chưa có quyết định.';
+ refresh();
+}
+function circularFind(test){for(let j=1;j<=rows.length;j++){const k=(i+j)%rows.length;if(test(rows[k],k))return k}return -1}
+function pending(alsoCurrent=false){if(alsoCurrent&&!rows[i].decision)return show(i);
+ const k=circularFind(r=>!r.decision);if(k<0){message('Đã lọc hết. Xuất CSV và sao lưu.');return}show(k)}
+function group(){const k=circularFind((r,k)=>k!==i&&r.group_id===rows[i].group_id);
+ if(k<0){message('Nhóm này chỉ có một ảnh trong queue.');return}show(k)}
+function compare(){const k=circularFind(r=>!!refs[r.id]);if(k<0){message('Không có cặp đối chiếu trong queue.');return}show(k)}
+function conflict(r){try{const saved=localStorage.getItem(KEY+r.id);
+ const old=saved?JSON.parse(saved):emptyDecision;
+ if(JSON.stringify(decisionOf(old))!==JSON.stringify(decisionOf(r))){message('Mâu thuẫn do tab khác đã sửa. Tải lại trang trước khi lưu.');return true}
+ return false}catch(err){message('Không đọc được dữ liệu đã lưu. Dừng và tải lại.');return true}}
+function mark(keep,reason){
+ if(!storageOK){message('Không thể lưu. Không thay đổi ảnh hiện tại.');return}
+ if(loadedID!==rows[i].id||!el('photo').complete||!el('photo').naturalWidth){message('Đợi ảnh tải xong trước khi quyết định.');return}
+ const classes=labels.filter((c,j)=>el('checks').querySelectorAll('input')[j].checked).join('|'),reviewer=el('who').value.trim();
+ if(!reviewer){message('Nhập tên người lọc.');el('who').focus();return}
+ if(keep&&!classes){message('Chọn vật liệu 1–6 trước khi giữ ảnh.');return}
+ const r=rows[i],old=decisionOf(r),a={decision:keep?'keep':'drop',classes,reason:keep?'Có rác, ảnh sử dụng được':reason,reviewer};
+ if(!validDecision(a)||conflict(r)){return}
+ if(!safeStore(KEY+'who',reviewer)||!safeStore(KEY+r.id,JSON.stringify(a)))return;
+ history.push({k:i,old,latest:a});Object.assign(r,a);document.activeElement.blur();
+ const k=circularFind(r=>!r.decision);show(k<0?i:k);message('Đã lưu: '+(keep?'giữ':'loại '+reason)+(k<0?' · Đã lọc hết.':' · Z để hoàn tác.'));
+}
+function undo(){
+ if(!storageOK||!history.length){message('Không có thao tác vừa lưu để hoàn tác.');return}
+ const last=history.at(-1),r=rows[last.k];
+ if(conflict(r)||JSON.stringify(decisionOf(r))!==JSON.stringify(last.latest)){message('Quyết định đã thay đổi; không hoàn tác tự động.');return}
+ if(!safeStore(KEY+r.id,last.old.decision?JSON.stringify(last.old):null))return;
+ Object.assign(r,last.old);history.pop();document.activeElement.blur();show(last.k);message('Đã hoàn tác thao tác vừa lưu.');
+}
+function download(name,body,mime){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function backup(){download('ww688-fast-backup.json',JSON.stringify(rows.filter(r=>r.decision).map(r=>({id:r.id,...decisionOf(r)}))),'application/json')}
+function csvExport(){
+ const csv=[cols,...rows.map(r=>cols.map(c=>r[c]))].map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+ download('field-review.csv','\ufeff'+csv,'text/csv');
+}
+async function restore(e){
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(!storageOK)throw Error('Trình duyệt không hỗ trợ lưu trữ');
+  const incoming=JSON.parse(await file.text()),seen=new Set(),changes=[];
+  if(!Array.isArray(incoming)||incoming.length>rows.length)throw Error('Sai định dạng');
+  for(const a of incoming){
+   if(!a||!byId.has(a.id)||seen.has(a.id)||!validDecision(a))throw Error('Bản sao không hợp lệ');
+   seen.add(a.id);const r=rows[byId.get(a.id)];if(!r.decision){if(conflict(r))throw Error('Dữ liệu tab khác thay đổi');changes.push([r,decisionOf(a)])}
+  }
+  let restored=0;for(const [r,a] of changes){if(!safeStore(KEY+r.id,JSON.stringify(a)))throw Error('Đã ghi '+restored+' hàng; xuất sao lưu trước khi tiếp tục');Object.assign(r,a);restored++}
+  history=[];const next=rows.findIndex(r=>!r.decision);show(next<0?i:next);
+  message('Đã nhập '+restored+' ảnh, giữ nguyên '+(incoming.length-restored)+' quyết định đã có.');
+ }catch(err){refresh();message('Không nhập hết: '+err.message)}finally{e.target.value=''}
+}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);el('todo').onclick=()=>pending(true);
+el('group').onclick=group;el('compare').onclick=compare;el('undo').onclick=undo;el('keep').onclick=()=>mark(true);
+el('num').onchange=()=>show((Number(el('num').value)||i+1)-1);
+el('num').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();show((Number(el('num').value)||i+1)-1);el('num').blur()}});
+el('who').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('who').blur()}});
+for(const [k,why] of Object.entries(reasons)){const b=document.createElement('button');b.type='button';b.className='bad';b.append(document.createTextNode(k.toUpperCase()+' · '+why));b.onclick=()=>mark(false,why);el('reasons').appendChild(b)}
+el('save').onclick=csvExport;el('backup').onclick=backup;el('restore').onclick=()=>el('loadfile').click();el('loadfile').onchange=restore;
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.isComposing)return;
+ const target=e.target;
+ if(target.isContentEditable||target.matches('textarea,select,input:not([type=checkbox])'))return;
+ const k=e.key.toLowerCase();
+ if(k==='enter'&&target.tagName==='BUTTON')return;
+ let run;
+ if(/^[1-6]$/.test(k))run=()=>el('checks').querySelectorAll('input')[+k-1].click();
+ else if(k==='enter')run=()=>mark(true);
+ else if(reasons[k])run=()=>mark(false,reasons[k]);
+ else if(k==='arrowleft')run=()=>show(i-1);
+ else if(k==='arrowright')run=()=>show(i+1);
+ else if(k==='n')run=()=>pending(true);
+ else if(k==='g')run=group;
+ else if(k==='c')run=compare;
+ else if(k==='z')run=undo;
+ else if(k==='b')run=backup;
+ else if(k==='x')run=csvExport;
+ if(run){e.preventDefault();run()}
+});
+const first=rows.findIndex(r=>!r.decision);show(first<0?0:first,false);
+</script></html>

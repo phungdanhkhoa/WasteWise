@@ -9,3 +9,7 @@ Review.html
 .DS_Store
 
 local/
+
+# Human field-review generated files and private coordinator queue
+/Review-fast.html
+/field-review-order.csv
