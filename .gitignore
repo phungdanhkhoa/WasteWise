@@ -13,3 +13,5 @@ local/
 # Human field-review generated files and private coordinator queue
 /Review-fast.html
 /field-review-order.csv
+
+/Review-ai-draft.html
