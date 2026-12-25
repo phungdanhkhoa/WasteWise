@@ -7,3 +7,5 @@ Review.html
 *.jpg
 *.png
 .DS_Store
+
+local/

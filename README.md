@@ -52,3 +52,5 @@ In mapping.csv, n counts the full source annotation catalogue. n_available count
 [Scenes.md](Scenes.md) documents source checks, human review limits and the replacement of the eight-component batch split. [Related-work.md](Related-work.md) covers the eight items on page 05 and an introduction draft.
 
 [Field and pilot source audit](Field-audit.md) covers the 688-image queue, within-field pairs, possible author overlap and the limits of the historical audit. No new exclusions have been applied.
+
+[First-pass agreement](Agreement.md) describes blind assignment and COCO comparison for the 30-image pilot and 100-image cross-review. No observed agreement scores are available.
