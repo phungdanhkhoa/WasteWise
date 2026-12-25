@@ -1,0 +1,49 @@
+{
+  "status": "proposed",
+  "classes": [
+    "plastic",
+    "glass",
+    "metal",
+    "paper",
+    "cardboard"
+  ],
+  "rejection": "Background",
+  "classifier_seeds": [
+    17,
+    42,
+    73,
+    101,
+    137
+  ],
+  "detector_seed": 17,
+  "folds": 3,
+  "confidence": 0.04,
+  "match_iou": 0.5,
+  "pad_px": 10,
+  "input_px": 224,
+  "mix": 0.5,
+  "batch": 32,
+  "background_slots": 4,
+  "baseline_updates": 1500,
+  "continuation_updates": 600,
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 2027,
+  "background_seed": 20270104,
+  "detector_init": "YOLO26m COCO yolo26m.pt",
+  "classifier_init": "ConvNeXt_Tiny_Weights.IMAGENET1K_V1",
+  "size_breaks_640": [
+    32,
+    96
+  ],
+  "jitter_bound": 0.1,
+  "arms": "ABCDE",
+  "sampling": "uniform class cycles",
+  "ignore": [
+    "Food waste"
+  ],
+  "threshold_status": "proposed, freeze on validation",
+  "detector_optimizer": "SGD",
+  "detector_lr": 0.01,
+  "classifier_optimizer": "AdamW",
+  "classifier_lr": 0.0001
+}

@@ -1,0 +1,61 @@
+category,n,previous,proposed
+Aerosol,10,metal,metal
+Aluminium blister pack,6,metal,metal
+Aluminium foil,62,metal,metal
+Battery,2,ignore,ignore
+Broken glass,138,glass,glass
+Carded blister pack,1,ignore,ignore
+Cigarette,667,ignore,ignore
+Clear plastic bottle,285,plastic,plastic
+Corrugated carton,64,cardboard,cardboard
+Crisp packet,39,ignore,ignore
+Disposable food container,38,ignore,ignore
+Disposable plastic cup,104,plastic,plastic
+Drink can,229,metal,metal
+Drink carton,45,cardboard,cardboard
+Egg carton,11,cardboard,cardboard
+Foam cup,13,ignore,ignore
+Foam food container,15,ignore,ignore
+Food Can,34,metal,metal
+Food waste,8,organic,ignore
+Garbage bag,31,ignore,ignore
+Glass bottle,104,glass,glass
+Glass cup,6,glass,glass
+Glass jar,6,glass,glass
+Magazine paper,12,paper,paper
+Meal carton,30,cardboard,cardboard
+Metal bottle cap,80,plastic,metal
+Metal lid,10,plastic,plastic
+Normal paper,82,paper,paper
+Other carton,93,cardboard,cardboard
+Other plastic,273,plastic,plastic
+Other plastic bottle,50,plastic,plastic
+Other plastic container,6,plastic,plastic
+Other plastic cup,2,plastic,plastic
+Other plastic wrapper,260,plastic,plastic
+Paper bag,27,paper,paper
+Paper cup,67,paper,paper
+Paper straw,4,plastic,paper
+Pizza box,3,ignore,cardboard
+Plastic bottle cap,209,plastic,plastic
+Plastic film,451,plastic,plastic
+Plastic glooves,4,plastic,plastic
+Plastic lid,77,plastic,plastic
+Plastic straw,157,plastic,plastic
+Plastic utensils,37,plastic,plastic
+Plastified paper bag,0,ignore,ignore
+Polypropylene bag,3,ignore,plastic
+Pop tab,99,ignore,metal
+Rope & strings,29,plastic,ignore
+Scrap metal,20,metal,metal
+Shoe,7,ignore,ignore
+Single-use carrier bag,61,ignore,ignore
+Six pack rings,5,ignore,ignore
+Spread tub,9,ignore,ignore
+Squeezable tube,7,ignore,ignore
+Styrofoam piece,112,plastic,plastic
+Tissues,42,ignore,ignore
+Toilet tube,5,ignore,ignore
+Tupperware,4,ignore,ignore
+Unlabeled litter,517,ignore,ignore
+Wrapping paper,12,paper,paper

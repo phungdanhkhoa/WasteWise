@@ -1,0 +1,9 @@
+__pycache__/
+trial-work/
+*.log
+Review.html
+*.pt
+*.pth
+*.jpg
+*.png
+.DS_Store

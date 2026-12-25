@@ -1,0 +1,5 @@
+split,images,groups,plastic,glass,metal,paper,cardboard,ignore
+train,1389,12,2039,254,535,204,245,1333
+OOF0,463,5,744,56,190,72,85,575
+OOF1,444,5,672,71,175,52,84,308
+OOF2,482,2,623,127,170,80,76,450

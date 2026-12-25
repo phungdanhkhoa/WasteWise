@@ -1,0 +1,19 @@
+{
+  "approved_by_supervisor": false,
+  "approval_reference": "",
+  "part_a_reviewed": false,
+  "split_locked": false,
+  "input_sha256": {
+    "train.jsonl": "",
+    "validation.jsonl": "",
+    "test.jsonl": "",
+    "backgrounds.jsonl": "",
+    "protocol.json": "",
+    "detector.pt": "",
+    "convnext.pth": ""
+  },
+  "provenance_reviewed": false,
+  "seeds": [17,42,73,101,137],
+  "ap_confidence": null,
+  "run_device": "cpu"
+}
