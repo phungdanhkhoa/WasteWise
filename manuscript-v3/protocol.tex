@@ -1,0 +1,85 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\hyphenation{local-iza-tion clas-si-fi-ca-tion}
+\begin{document}
+\title{When Do Real Detector Crops Help Waste Classification?}
+\author{\IEEEauthorblockN{Study protocol for review}}
+\maketitle
+
+\section{Introduction}
+A classifier may recognize a cardboard carton from the folded seam along its edge. A tight detection can remove that seam. A loose detection may include a second item made of a different material. In each case the ground-truth (GT) annotation still names the same carton, but the pixels available to the classifier have changed. If the first stage misses the carton entirely, the classifier has no opportunity to recover it.
+
+These cases pose two different measurement problems. Comparing accuracy on unrelated sets of annotated and detected crops mixes localization error with differences in object difficulty and class frequency. Comparing a classifier before and after adaptation also mixes the effect of new crops with the effect of additional optimizer updates. Neither comparison tells a practitioner whether to collect detector outputs for every training object.
+
+We propose a paired experiment (Fig.~\ref{fig:arms}) to answer that question. First, we will measure the cost of changing the crop while holding the object and classifier fixed. Second, for each baseline checkpoint, four equal-budget continuations will share the same matched objects and update schedule. We compare continued training on annotations with replacing training views by the object's own out-of-fold detection, a size-conditioned empirical perturbation, or independent fixed-range jitter. A separate full-image evaluation will retain detector misses and false positives. This is a protocol for supervisor review, not a report of completed experiments.
+
+\section{Related Work}
+\subsection{Waste recognition in two stages}
+Majchrowska et al.~\cite{maj} combined regions derived from annotations and detections in a waste classification pipeline. They also used unlabeled images through pseudo-labeling. Pang and Huang~\cite{pang} passed cropped proposals to an InceptionV3 classifier. These studies establish the relevance of training and evaluating a second stage on localized objects. Our comparison keeps labels and object identities fixed across continuations so that changes in supervision cannot account for a difference between arms.
+
+\subsection{Measuring the effect of detection}
+Ferreira et al.~\cite{ferreira} compared whole images, manually cropped leaves and detector crops for grapevine recognition. Esen and \"Ust\"un~\cite{esen} evaluated implant classification using both annotated and predicted regions and reported end-to-end identification. In SODA, Jeon et al.~\cite{soda} trained on annotated regions and evaluated matched detections using an alignment procedure specific to microscopy. These designs motivate reporting performance on matched objects alongside performance on complete scenes. The question here concerns which training view to use when the evaluation detections are identical across arms.
+
+\subsection{Perturbing localization}
+Bondugula et al.~\cite{patent} describe training a classifier on imprecise boxes followed by better localized boxes at a lower learning rate. Ma et al.~\cite{medsam} perturb expert boxes to simulate prompts for segmentation. Bhaskar et al.~\cite{noise} filter unreliable pseudo-boxes during detector training. We retain the original material labels and sample a joint displacement and scale error for the downstream classifier. Applying that error to another scene breaks its association with the original object's appearance. A real detection can preserve such associations, for example when a transparent edge is hard to locate. Fang et al.~\cite{fang} compared learned proposal perturbations with random jitter for pose estimation. We adapt the distinction to material classification by comparing real detected crops, size-conditioned joint empirical errors and independent fixed-range jitter. We do not transfer the pose study's effect sizes or infer a validated jitter range for waste recognition.
+
+\section{Proposed Method}
+\subsection{Scene groups and eligibility}
+Only images with human-reviewed object boxes will enter the main comparison. The development candidates are 1,389 TACO~\cite{taco} images with 3,277 mapped material boxes, subject to scene and mapping review. The planned validation set contains about 200 Wikimedia pilot images, including a 30-image calibration subset. The current field screening queue contains 688 Wikimedia candidates in 402 provisional groups; these are not approved or labeled test images. The five material classes are plastic, glass, metal, paper and cardboard. Background is a rejection output, not a sixth material. Food waste and other out-of-scope objects remain ignore regions; mixed packaging, foam and lids require review.
+
+We will record source, license, original image ID and material mapping. We will flag exact duplicates by raw and orientation-corrected pixel SHA-256, screen 64-bit dHash pairs within Hamming distance six and inspect possible common objects, scenes and capture sequences. Following Barz and Denzler~\cite{barz}, connected groups must belong to exactly one split, and all derivatives inherit the parent split. Resolve candidate train/field and within-field pairs and possible pilot/field author links before locking; shared author alone need not establish a shared scene. Historical membership is incomplete, so we will not claim complete historical deduplication.
+
+Both stages share the same partitions. Two annotators will independently annotate 30 pilot images, refine labeling rules, and cross-annotate 100 field images (50 per role). Preserve first-pass exports. Match class-agnostically and greedily at IoU at least 0.50; report proposed symmetric pair rate $2M/(S+C)$, both directional rates, mean matched IoU and Cohen's kappa including ignore. Here $S$ and $C$ count boxes from each annotator and $M$ counts matched pairs. The pair-rate definition needs approval. Adjudicate before locking the test manifest; no model may screen field candidates. Aim for 25 independent groups per class before matching; report final image, group and box counts. Lacking class support requires scope revision or more approved scenes. Ignored regions are excluded from material scoring and sampled negatives. The detector exporter currently omits ignore boxes, which may therefore contribute background loss; resolve this before training.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{design.pdf}
+\caption{Proposed comparison. A trains on all eligible annotated objects. B--E start from A and use the same detection-matched training subset, with one crop per draw. Compare A--E on identical evaluation views and full scenes.}
+\label{fig:arms}
+\end{figure}
+
+\subsection{Out-of-fold proposals}
+Each of three YOLO26m models will train on two grouped TACO training folds and predict only on the third. A fourth detector fitted to all training images will supply validation and, after release, test proposals. Initialize all four fits independently from the same generic COCO checkpoint (yolo26m.pt), check provenance, and record checkpoint hashes. Do not reuse deployed waste weights. Proposed settings are 640-pixel inputs, batch size 8, 100 epochs, seed 17 and stochastic gradient descent with momentum 0.937 and cosine decay from 0.01.
+
+The historical confidence threshold of 0.04 is a validation candidate only. Proposed non-maximum suppression uses intersection over union (IoU) 0.55 and at most 80 detections per image. Retain a separate low-threshold stream for precision--recall analysis. Before classifier training, audit match rates and matched IoU histograms (bins of width 0.05) for out-of-fold training versus validation predictions. Proposed review flags are an absolute median shift above 0.05 or a bin-share change above ten percentage points; confirm these criteria before running. Freeze detector settings on validation only. Release field predictions only after annotation, adjudication, signed manifest lock and validation freeze; field predictions must not trigger retuning.
+
+\subsection{Pairing before padding}
+Within each image, we sort all proposal and annotation pairs by decreasing IoU, breaking ties by annotation ID and proposal ID. We accept a pair only if both boxes remain free and their IoU is at least 0.50. Predicted classes play no role in matching. We retain unmatched annotations in the full-image evaluation and count misses by class and source. Excess detections remain available for analysis.
+
+All crops use the same image orientation and coordinate system. We clip the box to the image, add ten pixels on each side, round outwards, clip again and resize to $224\times224$ pixels. For training negatives we draw random windows with empirical object sizes. Their padded extent must avoid every annotation, including ignored objects. We will inspect a stratified sample, remove suspect windows and freeze one shared negative pool. Unmatched detector proposals supply no training examples.
+
+\subsection{An empirical simulator}
+For an annotated box $g$ and its matched out-of-fold detection $d$, let $x,y$ denote centers and $w,h$ denote dimensions. Store the joint error
+\begin{equation}
+e(g,d)=\left(\frac{x_d-x_g}{w_g},\frac{y_d-y_g}{h_g},
+\log\frac{w_d}{w_g},\log\frac{h_d}{h_g}\right).
+\end{equation}
+For D, draw the four components jointly with replacement from a different training group in the same size band. Define size as the square root of GT area after scaling the long image side to 640 pixels; use bands below 32, from 32 to below 96, and at least 96 pixels. Stop if a populated band lacks an independent donor. For E, draw each component independently from a uniform distribution on $[-0.10,0.10]$, with bounds fixed before training. E needs no measured residuals to generate jitter but the common eligible pool still requires detection matching.
+
+For both perturbations, translate the target center by the scaled offsets, multiply dimensions by exponentiated log ratios and clip before common padding. Reject degenerate boxes but do not impose a jitter IoU acceptance cutoff. Record donor IDs, retries and realized IoU. Neither validation nor test residuals enter the D library. Confirm E and the perturbation parameters before training.
+
+\subsection{Matched training budgets}
+Each seed starts with an image-only ConvNeXt-Tiny~\cite{liu} initialized using torchvision ImageNet-1K V1 weights. The head has five material outputs and a background-rejection output; no handcrafted features are included. Train A for 1,500 updates on annotated views of all eligible training objects and the shared background pool. B--E each restart from the identical A checkpoint with a fresh optimizer and run for 600 updates on the common matched training subset.
+
+Each batch contains 28 material draws and four independently screened background windows. Shuffle class cycles and sample within classes in shuffled cycles. All four continuations replay the same object order, background IDs and horizontal flips (probability 0.5). B always uses GT. One shared Bernoulli flag (probability 0.5) per material draw replaces the GT view in C, D and E with a real detection, empirical perturbation and independent jitter, respectively. Replacement never increases the batch or update count. We propose cross-entropy loss, AdamW with weight decay 0.01 and cosine learning-rate decay from $10^{-4}$ to $10^{-6}$. Normalize and resize all views identically. Compare final checkpoints and record realized replacement fractions.
+
+\section{Evaluation Plan}
+\subsection{Conditional and system performance}
+We will compare A on the two views of each matched object. All A--E results use the same detected crops. C minus B on detector-crop macro-F1 over the five fixed material classes is the primary contrast. C minus D and C minus E estimate differences from the two perturbations. B minus A is descriptive because both the number of updates and object eligibility change. Rejection of an annotated material counts as a false negative. We will report accuracy, per-class precision, recall, F1, support and confusion matrices with a rejection column for both paired views. IoU strata are $[0.50,0.70)$, $[0.70,0.85)$ and $[0.85,1]$. Missing class support precludes a full-class estimate. Preserve image, group, split, source, box coordinates, IoU, confidence, label, arm, seed, prediction and probabilities for each evaluated crop.
+
+We will report the fraction of independently verified false positives rejected at the operating point. We will count duplicate detections and ambiguous proposals separately. For system AP50 we will rank each proposal whose winning label is a material by detector confidence times the winning probability. Class-specific greedy matching in score order will use an IoU threshold of 0.50. For unmatched proposals, we will disregard overlaps of at least 0.50 IoU with ignored regions unless the proposal duplicates an eligible detection of that class. We will report 101-point interpolated AP for each material, retaining missed objects in the denominator.
+
+\subsection{Uncertainty and decision criteria}
+The proposed seeds are 17, 42, 73, 101 and 137, subject to compute-budget approval. We will report each run, the mean and sample standard deviation. Each of 10,000 bootstrap replicates will resample matched test groups with replacement, using the same group multiplicities for all arms, views and seeds. We will recompute each contrast within seed, average across seeds and take the 2.5th and 97.5th percentiles. The intervals describe group sampling conditional on the fitted models. Report GT versus matched group support by class and separately report zero-match groups and misses. If any replicate lacks a material class, withhold the full fixed-class macro-F1 interval; any interval based only on defined replicates is a conditional diagnostic, not a confirmatory interval.
+
+The proposed practical criterion requires C minus B to be at least two percentage points in detector-crop macro-F1 with a positive lower 95\% confidence bound and at most one percentage point loss in GT-view accuracy relative to B. Report C minus D and C minus E as differences with paired group-bootstrap intervals; a small observed difference does not establish equivalence. Do not isolate the effect of optimization from B minus A. Freeze decision rules and seed budget before opening test scores.
+
+\section{Threats to Validity}
+Matched objects may be easier to recognize than missed ones. Full-image AP retains the consequences of that selection but cannot supply counterfactual classifications for missed objects. Out-of-fold detectors see fewer training scenes than the final detector, and similar IoU histograms may conceal differences in truncation or clutter. Even a size-conditioned empirical simulator may fit common materials better than rare ones. The independent jitter range is a proposed comparator rather than an optimal policy. Any observed advantage applies to the tested detector, classifier, mapping and scene distribution.
+
+\section{Conditions Before Official Training}
+The protocol and candidate inventories are for review only. Before official training, confirm class mapping and scene groups, ignored-box loss policy, E and its amplitude, the image-only architecture, seed budget, practical criterion and detector configuration. Complete independent calibration, field screening and cross-annotation, adjudication, source/license checks, pretraining provenance checks, and a signed split manifest with SHA-256 digests. Freeze validation decisions and separately authorize test release. The current runner parses locked test annotations before this release; enforce custodian-held test annotations or explicitly approve a split-integrity-only access policy before running. Preparation and TACO-only detector rehearsals are not official training results; no classifier effect sizes or human annotation agreement measurements are available.
+
+\input{sources.tex}
+\end{document}
