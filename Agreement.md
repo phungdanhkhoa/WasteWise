@@ -4,7 +4,7 @@ Công cụ đọc hai file COCO JSON và danh sách phân công. Không cần t�
 
 ## Gán thử 30 ảnh
 
-Đối chiếu 30 tên file, kích thước và SHA-256 với [calibration-roster.csv](calibration-roster.csv). Dùng cùng bộ ảnh trong hai project riêng ww-thu-sv và ww-thu-co. Giữ mã ảnh, không resize, không augmentation, tắt gợi ý AI. Ghi giờ bắt đầu, giờ kết thúc và thời gian nghỉ của từng người. Bảng theo dõi để trống cho người gán ghi. Không dùng thời gian chạy script làm thời gian gán.
+Đối chiếu 30 tên file, kích thước và SHA-256 với [calibration-roster.csv](calibration-roster.csv). Dùng cùng bộ ảnh trong hai project riêng ww-thu-sv và ww-thu-co. Giữ mã ảnh, không resize, không augmentation, tắt gợi ý AI. Ghi giờ bắt đầu, giờ kết thúc và thời gian nghỉ của từng người. [Bảng theo dõi](calibration-time.csv) để trống cho người gán ghi. Không dùng thời gian chạy script làm thời gian gán.
 
 Xuất bản đầu tiên trước khi họp chốt quy tắc. Kiểm tra 5 ảnh trên giao diện để loại lỗi xoay. Xác nhận các ảnh không có box đã được xem. Từ thư mục repo, chạy lệnh dưới đây sau khi cả hai hoàn tất.
 
