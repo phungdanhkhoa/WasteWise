@@ -29,3 +29,5 @@ Run bash trial.sh with the original M1 files, the generic COCO checkpoint and th
 ## After approval only
 
 Keep run-template.json disabled. Validate group integrity and input digests with study.py verify ROOT RUN. The stages detectors, quality, fit --seed N and validation use TACO and validation imagery only. Complete independent FP reviews and resolve any train versus validation shift. A uses all eligible training GT. B through E use the common matched subset. E needs no measured residuals, although selecting the paired subset needs the detector. After validation freeze and a separate test-release.json, the first test invocation creates proposals and the review template. Complete test-review.jsonl before the second invocation. Preserve the frozen predictions and first-pass labels.
+
+In mapping.csv, n counts the full source annotation catalogue. n_available counts only the 1,389 local images, yielding 3,277 target and 1,333 ignored boxes. Use n_available to reconcile the fold table.
