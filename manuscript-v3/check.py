@@ -44,10 +44,10 @@ for phrase in ('all eligible training objects','common matched training subset',
 for phrase in ('test boxes in bins','practically equivalent','three continuations','B minus A measures'):
     assert phrase not in source, phrase
 figure=' '.join(p.extract_text() for p in PdfReader('design.pdf').pages)
-for phrase in ('Baseline A','All eligible GT','Matched GT and DET','B: GT','C: Real','D: Joint','E: Random','AP50'):
+for phrase in ('Baseline A','All eligible GT','Matched GT and DET','B: GT','C: Real','D: Joint','E: Random','Matched objects','Full scenes','AP50'):
     assert phrase in figure, phrase
 body=' '.join(p.extract_text() for p in PdfReader('protocol.pdf').pages)
-for phrase in ('plastic','glass','metal','paper','cardboard','RMPE'):
+for phrase in ('plastic','glass','metal','paper','cardboard','RMPE','TABLE I','688'):
     assert phrase in body, phrase
 results=dict(status='protocol_v3_only',references=refs,files={f:verify(f) for f in ['protocol.pdf','design.pdf']},source_sha256={f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in ['protocol.tex','sources.tex','draw.py','Reviewer-map.md','check.py']})
 Path('pdf-check.json').write_text(json.dumps(results,indent=2))

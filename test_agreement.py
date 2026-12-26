@@ -26,6 +26,7 @@ class FirstPass(unittest.TestCase):
         self.assertEqual(r['matched'],4)
         self.assertEqual(r['symmetric_match_rate'],8/9)
         self.assertEqual(r['directional_match_rate'],{'student':.8,'supervisor':1})
+        self.assertEqual(r['unmatched'],{'student':1,'supervisor':0})
         self.assertEqual(r['first_pass_kappa'],0)
         self.assertEqual(r['confused_pairs'],[{'labels':['ignore','metal'],'count':2}])
         self.assertEqual(r['mean_matched_iou'],1)
@@ -71,6 +72,21 @@ class FirstPass(unittest.TestCase):
     def test_pilot_roster_only(self):
         self.assertEqual(len(load_roster(Path('calibration-roster.csv'),'pilot')),30)
 
+    def test_pilot_checks_image_dimensions_and_digest_against_registered_roster(self):
+        with open('calibration-roster.csv') as f:
+            pilot=list(csv.DictReader(f))
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'pilot.csv'
+            for field,value in [('width','1'),('height','1'),('sha256','0'*64)]:
+                with self.subTest(field=field):
+                    with path.open('w',newline='') as f:
+                        w=csv.DictWriter(f,fieldnames=pilot[0])
+                        w.writeheader()
+                        w.writerow(dict(pilot[0],**{field:value}))
+                        w.writerows(pilot[1:])
+                    with self.assertRaisesRegex(ValueError,'Calibration dimensions or SHA-256'):
+                        load_roster(path,'pilot')
+
     def test_cross_role_and_blind_randomization(self):
         # Metadata IDs only. All coordinates and materials below are artificial.
         with open('screening.csv') as f:
@@ -104,7 +120,18 @@ class FirstPass(unittest.TestCase):
             matrix=result['confusion_student_rows']
             self.assertEqual((matrix['metal']['glass'],matrix['glass']['metal']),(50,50))
             self.assertEqual(result['matched'],100)
+            self.assertEqual(result['unmatched'],{'student':0,'supervisor':0})
             with self.assertRaises(FileExistsError):
                 run('cross',cross,a,b,root/'result')
             with self.assertRaises(ValueError):
                 run('cross',cross,a,a,root/'other')
+            with cross.open() as f:
+                selected=list(csv.DictReader(f))
+            selected[0]['group_id']='changed'
+            with cross.open('w',newline='') as f:
+                w=csv.DictWriter(f,fieldnames=selected[0])
+                w.writeheader()
+                w.writerows(selected)
+            with self.assertRaisesRegex(ValueError,'Cross-review group differs'):
+                run('cross',cross,a,b,root/'invalid')
+            self.assertFalse((root/'invalid').exists())

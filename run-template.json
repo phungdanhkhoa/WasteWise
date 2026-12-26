@@ -6,6 +6,7 @@
   "input_sha256": {
     "train.jsonl": "",
     "validation.jsonl": "",
+    "test-index.jsonl": "",
     "test.jsonl": "",
     "backgrounds.jsonl": "",
     "protocol.json": "",

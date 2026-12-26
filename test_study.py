@@ -5,6 +5,8 @@ import itertools
 from ast import literal_eval
 from collections import Counter,defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from analyze import align,run
 from crops import CFG,CLASSES,BG,draws,iou,match,padded,residual,simulate
 from metrics import LABELS,system_ap50
@@ -193,3 +195,91 @@ class Review(unittest.TestCase):
         pool=[dict(label=c,image_id=i,group_id=i,object_id=i,split='train',gt_box=(1,1,20,20),size=(50,50)) for i,c in enumerate(CLASSES)]
         bg=[dict(pool[0],label=BG,object_id='bg',source_type='random_window',review_status='approved')]
         self.assertEqual({x['label'] for x in islice(draws(pool,bg,17,baseline=True),9)},set(CLASSES+[BG]))
+
+
+class Release(unittest.TestCase):
+    def test_swapped_model_and_schedule_are_rejected_before_test_access(self):
+        import study
+        from locked import dump,sha
+
+        with TemporaryDirectory() as folder:
+            base=Path(folder)
+            out=base/'run'
+            out.mkdir()
+            info={'approval':'fixture'}
+            dump(out/'environment.json',info)
+            audit={'needs_review':False}
+            dump(out/'iou.json',audit)
+            dump(out/'jobs.json',[])
+            dump(out/'artifacts.json',{name:sha(out/name) for name in ('jobs.json','iou.json')})
+            plan={'seeds':SEEDS,'input_sha256':{'convnext.pth':'fixture'}}
+            for seed in SEEDS:
+                seed_dir=out/f'seed-{seed}'
+                seed_dir.mkdir()
+                for stream in ['A','BCDE']:
+                    (seed_dir/(stream+'.jsonl.gz')).write_bytes(stream.encode())
+                history={}
+                for arm in 'ABCDE':
+                    weights=seed_dir/(arm+'.pth')
+                    weights.write_bytes(arm.encode())
+                    stream='A' if arm=='A' else 'BCDE'
+                    history[arm]=dict(seed=seed,arm=arm,steps=1500 if arm=='A' else 600,
+                                      sha256=sha(weights),substitutions=0,
+                                      start_sha256='fixture' if arm=='A' else history['A']['sha256'],
+                                      schedule_sha256=sha(seed_dir/(stream+'.jsonl.gz')))
+                dump(seed_dir/'models.json',history)
+            models=study.read_models(out,SEEDS,plan)
+            results=out/'results-validation'
+            results.mkdir()
+            predictions=results/'predictions.jsonl'
+            review=out/'validation-review.jsonl'
+            predictions.touch()
+            review.touch()
+            dump(results/'metrics.json',dict(split='validation',approval_sha256='fixture',
+                 prediction_sha256=sha(predictions),review_sha256=sha(review),
+                 training_freeze=study.training_freeze(out,models,audit)))
+            dump(out/'test-release.json',dict(approved=True,reference='synthetic release',
+                 validation_sha256=sha(results/'metrics.json'),approval_sha256='fixture'))
+
+            argv=['test',str(base),str(out)]
+            with patch.object(study,'locked',return_value=(plan,{}, {}, [])), \
+                 patch.object(study,'lock_info',return_value=info), \
+                 patch('locked.open_test',side_effect=AssertionError('Label access'),create=True) as access:
+                with self.assertRaisesRegex(AssertionError,'Label access'):
+                    study.main(argv)
+                access.assert_called_once()
+                access.reset_mock()
+                schedule=out/f'seed-{SEEDS[0]}'/'BCDE.jsonl.gz'
+                original=schedule.read_bytes()
+                schedule.write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError,'schedule changed'):
+                    study.main(argv)
+                schedule.write_bytes(original)
+
+                # Both modified files agree with each other but differ from the signed validation.
+                seed_dir=schedule.parent
+                weights=seed_dir/'C.pth'
+                weights.write_bytes(b'different classifier')
+                history=models[SEEDS[0]]
+                history['C']['sha256']=sha(weights)
+                (seed_dir/'models.json').write_text(json.dumps(history))
+                with self.assertRaisesRegex(ValueError,'validation freeze'):
+                    study.main(argv)
+                access.assert_not_called()
+
+    def test_partial_results_are_retryable(self):
+        from study import results_directory
+
+        with TemporaryDirectory() as folder:
+            destination=Path(folder)/'results-test'
+            with self.assertRaisesRegex(RuntimeError,'interrupted'):
+                with results_directory(destination) as pending:
+                    (pending/'metrics.json').touch()
+                    raise RuntimeError('interrupted')
+            self.assertEqual(list(Path(folder).iterdir()),[])
+            with results_directory(destination) as pending:
+                (pending/'metrics.json').write_text('complete')
+            with self.assertRaises(FileExistsError):
+                with results_directory(destination):
+                    self.fail('Completed results were opened for writing')
+            self.assertEqual((destination/'metrics.json').read_text(),'complete')

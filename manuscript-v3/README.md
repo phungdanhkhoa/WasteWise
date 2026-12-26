@@ -1,6 +1,15 @@
-# Waste recognition protocol v3 (25 December 2026)
-Separate migration of the 22 December IEEE protocol, aligned to WasteWise-v3 Proposal.md and protocol.json at ec79fd07cb62164df63fdf36964c3db2cf124e2f. Protocol only; pending supervisor approval, no official training or field predictions performed, no submission.
+# Waste recognition protocol v3
 
-Source: protocol.tex, sources.tex, draw.py, Reviewer-map.md. Build from this directory: Python -B draw.py (ReportLab + Arial), tectonic --only-cached protocol.tex, Python -B check.py (pypdf). See pdf-check.json and Citation-audit.md plus its v3 entry. Original manuscript directory remains unchanged.
+[Open the anonymized IEEE protocol](protocol.pdf). This draft describes a proposed five-arm study. Human agreement, final class support and official field results are pending. Figure 1 distinguishes paired-crop evaluation from full-scene evaluation. Table I specifies the denominators for the planned measurements.
 
-Pending implementation checks: the current runner parses all locked split annotations, including test GT, before release. Test prediction release is distinct from GT access; resolve a custodian/integrity-only policy before claiming no test-label access. Record matched-group support by class and zero-match groups, and do not use conditional bootstrap intervals as confirmatory results.
+The protocol uses [the current proposal](../Proposal.md), [experiment configuration](../protocol.json) and [verified related work](../Related-work-verification.md). See the [reviewer response map](Reviewer-map.md) and [citation checks](Citation-audit.md).
+
+From this directory on macOS, with ReportLab, pypdf, the Arial fonts and the Tectonic IEEEtran bundle available:
+
+```sh
+python3 -B draw.py
+tectonic --only-cached protocol.tex
+python3 -B check.py
+```
+
+The checks read the compiled PDF and vector schematic and write [the page, font and SHA-256 record](pdf-check.json). The study requires independent field screening. An unapproved model-assisted draft generated suggestions for all 688 field candidates. Screener exposure and its effect on selection remain unresolved. A custodian-held label file and documented release after validation freeze are required for the proposed test procedure. No official training or test release is recorded here.

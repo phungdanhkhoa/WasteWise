@@ -47,14 +47,4 @@ Chuỗi bắt buộc: project private → quy tắc → pilot 30 độc lập �
 | 27 | Nộp abstract AITI | Chưa làm | Chỉ nếu AITI được chọn, tác giả duyệt nội dung/hạn, có quyền nộp. |
 | 28 | Nộp bài đầy đủ AITI | Chưa làm | Chỉ khi tác giả và cô duyệt mọi yêu cầu; kiểm deadline/giấy phép/AI disclosure/chống gửi song song. Nếu chọn SMC, người phụ trách thay hai task AITI. |
 
-## Cần xử lý trước khi mở test annotations
-
-Runner hiện đọc và hash toàn bộ `test.jsonl` trong `locked.py` ngay từ các bước trước validation release; chưa mở ảnh test nhưng không thể cam kết chưa truy cập nhãn. Đề xuất nhỏ nhất cho chế độ giữ nhãn nghiêm ngặt:
-
-1. Thêm `test-index.jsonl` chỉ giữ thông tin danh tính image_id, đường dẫn, provenance/origin/group, size, hash pixel/raw, split/policy; schema chính xác, cấm `objects` hoặc trường nhãn.
-2. Approval khóa index và SHA-256 của `test.jsonl` do người giữ test xác nhận. Các bước trước release chỉ đọc train/validation/index; không dò/hash nội dung test.jsonl. Không kiểm lớp test bằng cách mở nhãn trước release; cần xác nhận support từ custodian. `jobs` vẫn lấy ID từ index.
-3. Bước test kiểm tra freeze validation đủ mọi seed và release đúng digest trước khi mở nhãn; lúc release mới kiểm SHA-256 annotation, so đối chiếu toàn bộ metadata với index, rồi validate GT và class support. Không gọi classifier hoặc detector field trước các kiểm tra.
-4. Kiểm thử giả lập: cấm mở test.jsonl trước release cho verify/detectors/quality/fit/validation; từ chối index chứa nhãn, release thiếu/sai hash, lệch metadata và schema; đường chạy đúng vẫn hoạt động.
-5. Cân nhắc `freeze.json` khóa toàn bộ hash model A–E, schedule/models.json và metrics từ validation trước test prediction đầu tiên. Custodian quản lý vật lý file nhãn; chỉ kiểm tra logic không bảo vệ nhãn nếu mọi người vẫn được đọc file.
-
-**Không đánh dấu Xong cho cô, không giả lập dữ liệu thật, không tự nộp bài.**
+Cập nhật sau rà soát · Runner dùng test-index.jsonl trước khi mở test. Sau khi kiểm tra hồ sơ validation và bản duyệt, runner đối chiếu SHA-256, metadata và đủ 5 lớp. Xem [quy trình bàn giao](README.md#withhold-test-labels). Bản AI riêng đã sinh gợi ý cho 688 ảnh. Cần xác minh ai đã xem và xin quyết định của cô về tư cách tập test.

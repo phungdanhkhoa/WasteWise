@@ -1,6 +1,6 @@
 # Đối chiếu phản biện và điều kiện chuyển sang thí nghiệm – v3
 
-Thiết kế trước thí nghiệm, KHÔNG dùng để nộp hội nghị. Nguồn: WasteWise-v3/Proposal.md và protocol.json tại commit ec79fd07cb62164df63fdf36964c3db2cf124e2f (25/12/2026).
+Thiết kế trước thí nghiệm, KHÔNG dùng để nộp hội nghị. Bản gốc đối chiếu [Proposal.md](../Proposal.md) và [protocol.json](../protocol.json) ngày 25/12/2026. Bản cập nhật dùng hai nguồn này, [kiểm chứng Related Work](../Related-work-verification.md) và các bảng kiểm kê cục bộ.
 
 | Phản biện | Bản mới | Bằng chứng còn cần |
 |---|---|---|
@@ -9,9 +9,9 @@ Thiết kế trước thí nghiệm, KHÔNG dùng để nộp hội nghị. Ngu�
 | R2 động lực và khoảng trống | I, II | Minh họa vật thể bị mất chi tiết; thêm tiền lệ RMPE, không tuyên bố ưu tiên khoa học. |
 | R2 thiếu so sánh từng lớp | IV-A; WasteWise-v3/metrics.py | Bảng A–E trên cùng GT/DET, 5 lớp, số mẫu, F1, từ chối nhầm; misses/FP và AP50 riêng. |
 | R3 tái lập | III, IV, VI; WasteWise-v3/protocol.json, analyze.py | Lưu split, model hash, lệnh, phiên bản và log. Test giả lập và TACO rehearsal không chứng minh hiệu quả classifier. |
-| R3 hình mờ | Fig. 1, design.pdf; WasteWise-v3/distribution.py | Sơ đồ vector 5 nhánh. Chờ crop OOF cùng vật thật, histogram train–validation và hình kết quả. |
-| R3 bảng I và III | Chưa thêm bảng kết quả | Kiểm tra cỡ mẫu và bố cục khi có dữ liệu chính thức. |
-| R3 giải thích lọc ảnh | III-A; WasteWise-v3/Field-audit.md, Scenes.md | 688 chỉ là hàng chờ; cặp gần trùng và nhóm/tác giả cần con người; không dùng số cũ như kết quả mới. |
+| R3 hình mờ | Fig. 1, design.pdf; WasteWise-v3/distribution.py | Sơ đồ vector 5 nhánh tách hai quần thể đánh giá để tránh hiểu nhầm AP50 chỉ dùng crop ghép được. Chờ crop OOF cùng vật thật, histogram train–validation và hình kết quả. |
+| R3 bảng I và III | IV-A, Bảng I (kế hoạch đo) | Bảng tách ba mẫu số: vật ghép được, toàn bộ vật liệu có GT và false positive đã duyệt độc lập. Điền bảng kết quả sau khi có đo lường thật. |
+| R3 giải thích lọc ảnh | III-A; WasteWise-v3/Field-audit.md, Scenes.md | 861 ứng viên trừ 89 trùng trang nguồn và 84 cùng nhóm còn 688 ảnh, 402 nhóm tạm. Đã có gợi ý AI riêng cho 688 ảnh. Chưa có bằng chứng người sàng lọc đã thấy hoặc dùng gợi ý. Cần xác minh trước khi gọi sàng lọc là độc lập. |
 | R3 khoanh GT-Crop ở VII | III-C, IV-A | GT và DET cạnh nhau trên tập ghép; rejection tách riêng. |
 
 ## Các điều kiện phải chốt

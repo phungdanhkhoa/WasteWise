@@ -1,6 +1,8 @@
 """Stage runner. The template and all development data are intentionally ineligible."""
 import argparse,os,sys,json,platform
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import time_ns
 from importlib.metadata import version
 from locked import PATH,locked,require,sha,dump,write_rows,jobs,SPLITS,CFG
@@ -74,6 +76,39 @@ def check_models(run,seed,metadata):
     require(metadata['C']['substitutions']==metadata['D']['substitutions']==metadata['E']['substitutions'],'Replacement mismatch')
 
 
+def read_models(out,seeds,plan):
+    models={}
+    for seed in seeds:
+        folder=out/f'seed-{seed}'
+        history=record(folder/'models.json')
+        check_models(out,seed,history)
+        require(history['A']['start_sha256']==plan['input_sha256']['convnext.pth'],
+                'Baseline initialization changed')
+        for schedule in ('A','BCDE'):
+            require(sha(folder/(schedule+'.jsonl.gz'))==history[schedule[0]]['schedule_sha256'],
+                    'Draw schedule changed')
+        models[seed]=history
+    return models
+
+
+def training_freeze(out,models,audit):
+    return dict(classifiers={str(seed):history for seed,history in models.items()},
+                detector_artifacts_sha256=sha(out/'artifacts.json'),
+                environment_sha256=sha(out/'environment.json'),
+                iou_review_sha256=sha(out/'iou-review.json') if audit['needs_review'] else None)
+
+
+@contextmanager
+def results_directory(destination):
+    """Publish a complete set of predictions, metrics and tables together."""
+    if destination.exists():
+        raise FileExistsError(destination)
+    with TemporaryDirectory(dir=destination.parent,prefix='.'+destination.name+'-') as temp:
+        pending=Path(temp)
+        yield pending
+        pending.rename(destination)
+
+
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('stage',choices=['verify','detectors','quality','fit','validation','test'])
@@ -135,7 +170,7 @@ def main(argv=None):
     digests=record(out/'artifacts.json')
     for name in ['jobs.json','iou.json']:
         require(sha(out/name)==digests[name],'Detector audit changed')
-    confirm_audit(out)
+    audit=confirm_audit(out)
     if stage=='fit':
         seed=args.seed
         require(seed in plan['seeds'],'Choose one registered seed')
@@ -151,6 +186,20 @@ def main(argv=None):
         require(decision['approved'] is True and decision['reference'].strip()
                 and decision['validation_sha256']==sha(out/'results-validation'/'metrics.json')
                 and decision['approval_sha256']==info['approval'],'Missing validation freeze')
+    pilot=stage=='validation' and args.seed is not None
+    use_seeds=[args.seed] if pilot else plan['seeds']
+    record_cache=read_models(out,use_seeds,plan)
+    freeze=training_freeze(out,record_cache,audit)
+    if stage=='test':
+        validation=record(out/'results-validation'/'metrics.json')
+        require(validation.get('split')=='validation' and validation.get('approval_sha256')==info['approval']
+                and validation.get('training_freeze')==freeze,
+                'Training artifacts differ from the validation freeze')
+        require(sha(out/'results-validation'/'predictions.jsonl')==validation['prediction_sha256']
+                and sha(out/'validation-review.jsonl')==validation['review_sha256'],
+                'Validation predictions or review changed')
+        from locked import open_test
+        open_test(root,plan,parts)
         if not (out/'test.jsonl').exists():
             import detector
             scenes=checked_scenes(list(detector.generate(root,out,plan,parts,'test')),parts['test'])
@@ -163,32 +212,26 @@ def main(argv=None):
             print('Complete test-review.jsonl then resume test')
             return
         digests.update(record(out/'test-hash.json'))
-    pilot=stage=='validation' and args.seed is not None
-    use_seeds=[args.seed] if pilot else plan['seeds']
-    record_cache={seed:record(out/f'seed-{seed}'/'models.json') for seed in use_seeds}
-    for seed in use_seeds:
-        check_models(out,seed,record_cache[seed])
     scenes=checked_scenes(verify_rows(out/(stage+'.jsonl'),digests[stage+'.jsonl']),parts[stage])
     review=out/(stage+'-review.jsonl')
     reviewed=import_review(scenes,review,stage)
-    dest=out/('pilot-validation' if pilot else 'results-'+stage)
-    dest.mkdir()
-    path=dest/'predictions.jsonl'
-    write_rows(path,classify.predict(root,out,dict(plan,seeds=use_seeds),scenes,stage))
-    if pilot:
-        from metrics import pilot_counts
-        dump(dest/'smoke.json',pilot_counts(scenes,load(path),args.seed))
-        return
-    report,crops,ledger=run(scenes,load(path),stage,plan['seeds'],CFG['bootstrap_replicates'])
-    for row in crops:
-        row['checkpoint_sha256']=record_cache[row['seed']][row['arm']]['sha256']
-    report.update(reviewed=reviewed,review_sha256=sha(review),prediction_sha256=sha(path),
-                  approval_sha256=info['approval'])
-    write_rows(dest/'crops.jsonl',crops)
-    write_rows(dest/'ledger.jsonl',ledger)
-    dump(dest/'metrics.json',report)
-    from tables import export
-    export(report,dest/'tables')
+    with results_directory(out/('pilot-validation' if pilot else 'results-'+stage)) as dest:
+        path=dest/'predictions.jsonl'
+        write_rows(path,classify.predict(root,out,dict(plan,seeds=use_seeds),scenes,stage))
+        if pilot:
+            from metrics import pilot_counts
+            dump(dest/'smoke.json',pilot_counts(scenes,load(path),args.seed))
+            return
+        report,crops,ledger=run(scenes,load(path),stage,plan['seeds'],CFG['bootstrap_replicates'])
+        for row in crops:
+            row['checkpoint_sha256']=record_cache[row['seed']][row['arm']]['sha256']
+        report.update(reviewed=reviewed,review_sha256=sha(review),prediction_sha256=sha(path),
+                      approval_sha256=info['approval'],training_freeze=freeze)
+        write_rows(dest/'crops.jsonl',crops)
+        write_rows(dest/'ledger.jsonl',ledger)
+        dump(dest/'metrics.json',report)
+        from tables import export
+        export(report,dest/'tables')
 
 
 if __name__=='__main__':

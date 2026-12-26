@@ -22,7 +22,7 @@ import detector
 import study
 from analyze import load
 from crops import BG, CFG, CLASSES
-from locked import FILES, PATH, jobs, sha, write_rows, dump, paired_training
+from locked import test_index_row, FILES, PATH, jobs, sha, write_rows, dump, paired_training
 from metrics import LABELS
 
 
@@ -64,6 +64,7 @@ def make_inputs(root):
                     split=split, policy='approved_' + split, fold=index if split == 'train' else None,
                     size=[240, 100], sha256=sha(p), pixel_sha256=px, objects=objects))
         write_rows(root / (split + '.jsonl'), rows)
+    write_rows(root / 'test-index.jsonl', map(test_index_row, rows))
     backgrounds = [dict(image_id='train' + str(i), object_id='bg', gt_box=[130, 65, 150, 85],
                          review_reference=SENTINEL, review_status='approved',
                          source_type='random_window') for i in range(3)]
@@ -239,6 +240,8 @@ def run_smoke():
             raise AssertionError('Official disabled gate unexpectedly opened')
         check(not out.exists(), 'Disabled gate created run artifacts')
         fixture_approval(root, template)
+        withheld = base / 'custodian.jsonl'
+        (root / 'test.jsonl').rename(withheld)
         with patch.object(study, 'version', fixture_version), \
                 patch.object(detector, 'fit', dry_fit_detector), \
                 patch.object(detector, 'generate', side_effect=dry_detector_generate) as gen, \
@@ -266,6 +269,7 @@ def run_smoke():
                            validation_sha256=sha(out / 'results-validation' / 'metrics.json'),
                            approval_sha256=sha(root / 'approval.json'))
             dump(out / 'test-release.json', release)
+            withheld.rename(root / 'test.jsonl')
             cli('test', root, out)
             check(not (out / 'results-test').exists(), 'Scored before independent fixture FP review')
             handle_fixture_review(out, 'test')
@@ -281,7 +285,7 @@ def run_smoke():
                     baseline_updates_per_seed=CFG['baseline_updates'],
                     continuation_updates_per_arm=CFG['continuation_updates'],
                     validation=val, synthetic_test=test,
-                    actual_test_labels_blinded_by_runner=False,
+                    synthetic_labels_absent_through_validation=True,
                     temp_outputs='automatically deleted')
 
 

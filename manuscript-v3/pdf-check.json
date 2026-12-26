@@ -17,7 +17,7 @@
   "files": {
     "protocol.pdf": {
       "pages": 4,
-      "bytes": 103466,
+      "bytes": 104896,
       "fonts": [
         "/AAAAAA+Arial-BoldMT",
         "/AAAAAA+ArialMT",
@@ -26,28 +26,28 @@
         "/CAFSZL+CMSY7",
         "/DDIEWW+CMR7",
         "/IHAIZV+NimbusRomNo9L-Regu",
-        "/IXFAWU+CMR10",
-        "/TQTHRL+CMMI10",
+        "/IXFAWU+CMMI10",
+        "/TQTHRL+CMR10",
         "/VDVGTR+CMMI7",
         "/YEUUOC+CMSY10"
       ],
-      "sha256": "15c48f9bbb275ae5aa6bbec8005ac567f640e4711354b12c6effb3329735d755"
+      "sha256": "874e3d59e3232c4adffc984052bc76870fa180a559cfa5097f9b7cb92c0b77a5"
     },
     "design.pdf": {
       "pages": 1,
-      "bytes": 64105,
+      "bytes": 64184,
       "fonts": [
         "/AAAAAA+Arial-BoldMT",
         "/AAAAAA+ArialMT"
       ],
-      "sha256": "f1ae265124327568bf8198754e20ab84de961ce6c21bbf40ffc3e66051a329ef"
+      "sha256": "3f2c478ed7b92af18ede6321f2415cacb6270e475b305f20d0687f4bde8e1e0a"
     }
   },
   "source_sha256": {
-    "protocol.tex": "761af5b07008f662114fe18c460bd420449eea16ef58c23eab9abfb39206cf14",
-    "sources.tex": "fbe64397f507a228bbeabcfc3f29b2af383ec92fa8037bb20d8e59a6d9ea6f47",
-    "draw.py": "4f3b33b46eddc991f9c3746bceed9e20a4a84835c155590ca2bd26717841fc62",
-    "Reviewer-map.md": "d63899bb21e1fc65f58ea4faf62ef3fd16a636ee80d11b61610ef7f849feb019",
-    "check.py": "f59c92dd4308b49917d1475b6c7a1b65db540eb568be2065c3164dccb01dca4c"
+    "protocol.tex": "b916833719f6201cb5a7771d6bd4d704bc2b9fcfc336fdbcdd59ff588d2405d3",
+    "sources.tex": "81ce9122e7ae2763161152ce54ecac69756871edfb6d3f3913bd19defed595e7",
+    "draw.py": "dd7eb06f025e42452db1f17fc0823ebfc993da3e596c7759b7b3e90cdd6893d9",
+    "Reviewer-map.md": "48474c02aa39ab5998f39c256c519d1bddfc6b2deaddba4a8fc03b4d349a7f7e",
+    "check.py": "6b9f336f0a0f6d8a657b5cecd9a151df08774a61665df3470b28373340f58c66"
   }
 }

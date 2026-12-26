@@ -1,6 +1,6 @@
 # WasteWise · 25 December 2026
 
-Proposal v3 is for supervisor review. Official training and test release remain disabled. No field images were passed to a model. All field comparisons here use saved fingerprints and source IDs. Do not interpret retrieval terms as labels.
+Proposal v3 is for supervisor review. Official training and test release remain disabled. A separate unapproved AI draft generated suggestions for all 688 candidates. Reviewer exposure is unknown. Record exposure and obtain a supervisor decision on eligibility before locking the test set. Keep hints outside independent screening and annotation. Do not interpret retrieval terms as labels.
 
 ## Checks and provenance
 
@@ -54,3 +54,20 @@ In mapping.csv, n counts the full source annotation catalogue. n_available count
 [Field and pilot source audit](Field-audit.md) covers the 688-image queue, within-field pairs, possible author overlap and the limits of the historical audit. No new exclusions have been applied.
 
 [First-pass agreement](Agreement.md) describes blind assignment and COCO comparison for the 30-image pilot and 100-image cross-review. No observed agreement scores are available.
+
+
+### Withhold test labels
+
+The custodian prepares the complete test.jsonl privately, retaining its SHA-256 for approval. Run the following inside the private directory with this repository on PYTHONPATH to create the public-to-runner index.
+
+```python
+from pathlib import Path
+from analyze import load
+from locked import sha, test_index_row, write_rows
+labels = Path("test.jsonl")
+index = Path("test-index.jsonl")
+write_rows(index, map(test_index_row, load(labels)))
+print(sha(labels), sha(index))
+```
+
+Enter both digests in approval.json. Transfer only test-index.jsonl to ROOT during development. Use opaque file names and IDs. The custodian confirms support for all five classes before signing off. After approval of test-release.json against the frozen validation metrics and approval digests, place the unchanged test.jsonl in ROOT. The test stage checks digest, row order, metadata and labels before inference. Use a new run directory for this revised input schema. The runner cannot enforce file permissions outside its own process.

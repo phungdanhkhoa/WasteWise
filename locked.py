@@ -10,7 +10,7 @@ from crops import CFG,CLASSES,BG,iou,padded,clip
 
 PATH=Path(__file__).resolve().parent
 SPLITS=('train','validation','test')
-FILES=tuple(k+'.jsonl' for k in SPLITS)+('backgrounds.jsonl','protocol.json','detector.pt','convnext.pth')
+FILES=tuple(k+'.jsonl' for k in SPLITS)+('test-index.jsonl','backgrounds.jsonl','protocol.json','detector.pt','convnext.pth')
 
 
 def require(value,message):
@@ -50,7 +50,17 @@ def approval(plan):
         require(re.fullmatch('[0-9a-f]{64}',digest),f'Invalid digest for {name}')
 
 
-def validate_manifest(parts):
+INDEX_FIELDS = set('image_id origin_id group_id source license file split policy size sha256 pixel_sha256'.split())
+
+
+def test_index_row(image):
+    row = {key: image[key] for key in INDEX_FIELDS}
+    if 'fold' in image:
+        row['fold'] = image['fold']
+    return row
+
+
+def validate_manifest(parts, *, withheld=False):
     identity={}
     groups={}
     for split in SPLITS:
@@ -78,12 +88,19 @@ def validate_manifest(parts):
                 identity[field,digest]=im
             for k in ('group_id','origin_id'):
                 require(groups.setdefault((k,image[k]),(split,fold))==(split,fold),'Leakage via '+k)
+            if withheld and split == 'test':
+                require(image == test_index_row(image), 'Extra fields in test index')
+                require(all(isinstance(image[k], str) and image[k].strip()
+                            for k in INDEX_FIELDS - {'size'}), 'Invalid test index metadata')
+                continue
             objs=unique(image['objects'],'object_id')
             for oid,r in objs.items():
                 require(clean_id(oid) and r['label'] in CLASSES+['ignore'],'Invalid object')
                 box=r['gt_box']
                 require(clip(box,image['size'])==tuple(box),'Unclipped box')
                 classes.add(r['label'])
+        if withheld and split == 'test':
+            continue
         require(set(CLASSES)<=classes,'Missing class in '+split)
     train=parts['train']
     for k in (0,1,2):
@@ -109,7 +126,7 @@ def open_image(root,r):
 
 def approved_negatives(rows,images):
     out=[]
-    occupied={(im,b['object_id']) for im,r in images.items() for b in r['objects']}
+    occupied={(im,b['object_id']) for im,r in images.items() if r['split']=='train' for b in r['objects']}
     used=set()
     for row in rows:
         im=row['image_id']
@@ -135,12 +152,25 @@ def locked(root):
     plan=json.loads((root/'approval.json').read_text())
     approval(plan)
     for name in FILES:
+        if name == 'test.jsonl':
+            continue
         p=PATH/name if name=='protocol.json' else root/name
         require(sha(p)==plan['input_sha256'][name],'Lock mismatch '+name)
-    parts={s:list(load(root/(s+'.jsonl'))) for s in SPLITS}
-    images=validate_manifest(parts)
+    parts={s:list(load(root/(s+'.jsonl'))) for s in ('train','validation')}
+    parts['test'] = list(load(root/'test-index.jsonl'))
+    images=validate_manifest(parts, withheld=True)
     negatives=approved_negatives(load(root/'backgrounds.jsonl'),images)
     return plan,parts,images,negatives
+
+
+def open_test(root, plan, parts):
+    # Called by study.py only after the validation release checks.
+    path = root / 'test.jsonl'
+    require(sha(path) == plan['input_sha256']['test.jsonl'], 'Lock mismatch test.jsonl')
+    rows = list(load(path))
+    require([test_index_row(row) for row in rows] == parts['test'], 'Test index mismatch')
+    validate_manifest(dict(parts, test=rows))
+    parts['test'] = rows
 
 
 def jobs(parts):

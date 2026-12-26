@@ -23,4 +23,4 @@
 
 Cô duyệt quy tắc ca khó (gồm Metal lid đang map plastic với 10 box), loss ignore, D/E, số seed, tiêu chí C−B, cách giữ test. Hai người gán pilot 30 ảnh độc lập; sinh viên lọc field thủ công (688 ứng viên, 402 nhóm, chưa duyệt), hoàn tất phần gán và gán chéo 100 ảnh. Thiếu manifest train Windows, cặp gần trùng và trùng pixel cần giải quyết. Khóa nhãn và chọn ngưỡng chỉ trên validation, rồi mới chạy chính thức theo thiết kế đã duyệt; không nộp bài khi chưa có bằng chứng.
 
-Ghi chú: runner hiện vẫn có thể đọc test GT trước release; đề xuất tách index và custodian trong READINESS-28.md chưa được triển khai vào runner. Không đánh đồng synthetic smoke với xác nhận mù test hoặc training thật.
+Cập nhật sau rà soát · Runner dùng test-index.jsonl trước khi mở test. Sau khi kiểm tra hồ sơ validation và bản duyệt, runner đối chiếu SHA-256, metadata và đủ 5 lớp. Xem [quy trình bàn giao](README.md#withhold-test-labels). Bản AI riêng đã sinh gợi ý cho 688 ảnh. Cần xác minh ai đã xem và xin quyết định của cô về tư cách tập test.

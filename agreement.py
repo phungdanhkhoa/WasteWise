@@ -46,11 +46,21 @@ def load_roster(path,phase):
         with Path(__file__).with_name('pilot-status.csv').open() as f:
             expected={r['pilot_id'] for r in csv.DictReader(f) if r['calibration']=='1'}
         require(len(roster)==30 and set(roster)==expected,'Expected the same 30 calibration images')
+        with Path(__file__).with_name('calibration-roster.csv').open(encoding='utf-8-sig') as f:
+            calibration={token(r['file']):(int(r['width']),int(r['height']),r['sha256'])
+                         for r in csv.DictReader(f)}
+        for r in rows:
+            k=token(r['file'])
+            require((*roster[k][:2],r.get('sha256'))==calibration.get(k),
+                    f'Calibration dimensions or SHA-256 differ: {k}')
         require(all(v[2]=='student' for v in roster.values()),'Use student export first for pilot')
     else:
         with Path(__file__).with_name('screening.csv').open() as f:
-            eligible={r['id'] for r in csv.DictReader(f)}
-        require(set(roster)<=eligible and all('first_role' in r for r in rows),'Unexpected cross-review roster')
+            eligible={r['id']:r['group_id'] for r in csv.DictReader(f)}
+        require(roster.keys()<=eligible.keys() and all('first_role' in r for r in rows),'Unexpected cross-review roster')
+        for r in rows:
+            k=token(r['file'])
+            require(r.get('group_id')==eligible[k],f'Cross-review group differs from screening: {k}')
         require(Counter(r[2] for r in roster.values())==dict.fromkeys(ROLES,50),'Need 50 originals per reviewer')
     return roster
 
@@ -126,6 +136,7 @@ def compare(roster,first,second):
         if a!=b:
             confused[tuple(sorted([a,b]))]+=count
     result=dict(images=len(roster),both_empty=empty,boxes=dict(totals),matched=n,
+                unmatched={role:totals[role]-n for role in ROLES},
                 symmetric_match_rate=rate,
                 directional_match_rate={r:n/totals[r] if totals[r] else None for r in ROLES},
                 mean_matched_iou=sum(p['iou'] for p in pairs if p['iou'] is not None)/n if n else None,
@@ -138,9 +149,9 @@ def compare(roster,first,second):
 
 def run(phase,roster_path,first_path,second_path,out):
     require(not first_path.samefile(second_path),'Two separate exports required')
-    roster=load_roster(roster_path,phase)
     sources={'roster':roster_path,'first':first_path,'second':second_path}
     hashes={k:digest(v) for k,v in sources.items()}
+    roster=load_roster(roster_path,phase)
     first=parse(json.loads(first_path.read_text(encoding='utf-8-sig')),roster,phase=='cross')
     second=parse(json.loads(second_path.read_text(encoding='utf-8-sig')),roster)
     report,pairs=compare(roster,first,second)
