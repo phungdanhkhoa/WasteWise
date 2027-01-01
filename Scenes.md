@@ -33,3 +33,15 @@ These cross-batch judgments are conservative and may overmerge. Prioritize 31 an
 The five material columns contain boxes. Positive groups for plastic, glass, metal, paper and cardboard respectively number 32/13/23/22/18 in fold 0, 30/16/28/21/23 in fold 1 and 32/15/26/21/25 in fold 2. These are training counts. The field target of 25 groups per class is a separate screening requirement.
 
 Run python folds.py and python -m unittest -q from the repository root. The regression tests cover retained IDs, counts, exact duplicates, recorded links, group isolation, and the revised rehearsal. Full retrieval needs the original TACO files and OpenCV. The preview images stay local.
+
+### Cross-batch review, 1 January 2027
+
+Run `python scene_background.py` from the repo root with OpenCV and the original TACO files. [Pair-level results](scene-background.csv) reproduce the full-frame inlier count for all 37 previously flagged pairs. Refit the same matcher using only descriptor centers outside **all** original COCO boxes, expanding each side by a fraction of image width or height. Retain the original retrieval criterion of at least 5 inliers or 14 ratio matches. Fewer than 4 descriptors on either side means insufficient evidence for the implementation and is recorded as missing, never as a negative decision.
+
+|Margin|Flagged again|Below threshold|Insufficient|
+|---|---:|---:|---:|
+|0%|28|7|2|
+|2.5%|26|9|2|
+|5%|26|8|3|
+
+Pair 31 retains 5 inliers at all three margins. Repeated tile patterns could explain these correspondences. Pair 13 retains zero centers on the left even at zero margin. Pair 36 retains only three on the left. Keep all three links pending independent review. This sensitivity check cannot detect unexamined pairs. Descriptor patches can extend inside boxes even when their centers are outside. The retrieval counts do not estimate how many true scenes overlap. No assignments were changed.

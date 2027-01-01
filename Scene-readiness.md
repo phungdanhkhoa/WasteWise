@@ -32,3 +32,15 @@ The candidate's duplicate pixel SHA-256 is `cad867fbfc60e81c105db2df11f4eaeab928
 4. Re-run saved-edge/group checks and validate the proposed locked manifest. The existing `locked.validate_manifest` rejects a repeated byte **or** pixel digest anywhere, even within one fold; the candidate's separate aliases cannot both be admitted. Record approved source versions and digests before training. This packet is not approval for pilot or field data.
 
 **Read-only checks from repo root:** `python3 -B scene_readiness.py` for recomputed counts, duplicate records and broken recorded links; `python3 -B -m unittest -v test_scene_readiness` for synthetic regression cases. The checker's zero exit means no recorded edge/group cut, **not** lock readiness. Existing reference: [Scenes.md](Scenes.md). Inputs: [candidate](taco-candidate.csv), [hashes](metadata/images.csv), [feature pairs](scene-candidates.csv), [mapping](mapping.csv), [lock validator](locked.py).
+
+### 2027-01-01 — direct source check following the CSV review
+
+Run `python taco_duplicate.py` with the local TACO originals. The 1,389 metadata records have 1,388 distinct saved pixel digests and zero exact pixel matches crossing provisional folds. Only the two flagged JPEGs were re-decoded for this check. Both file digests match their respective source records. EXIF-oriented RGB matches exactly at 6000 × 4000. Both are in fold 1.
+
+|Image|COCO ID|Source category|Box xywh (px, rounded)|License field|
+|---|---|---|---|---|
+|1173|3636|Other plastic wrapper|3521,2398,161,268|null|
+|1305|4049|Other plastic wrapper|3520,2402,161,265|CC|
+|1305|4050|Unlabeled litter|5573,442,59,33|CC|
+
+3636 and 4049 outline the same wrapper on visual inspection. Box IoU is 0.969408. Polygon IoU is approximately 0.953265 using an even-odd scan of 8 × 8 sample centers per pixel. This compares source labels only. Count the wrapper once after review. Inspect 4050 separately for ignore handling. The generic CC string alone does not establish license terms. Hold both aliases from release until source, canonical ID and geometry are signed off. No candidate rows changed.
