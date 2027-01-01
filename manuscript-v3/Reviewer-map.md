@@ -25,3 +25,9 @@ Thiết kế trước thí nghiệm, KHÔNG dùng để nộp hội nghị. Bả
 ## Xuất bản nội bộ
 
 IEEEtran conference. Nguồn protocol.tex, sources.tex, draw.py. Dùng Python ReportLab tạo design.pdf, Tectonic để biên dịch protocol.pdf và check.py để kiểm font nhúng, trang, metadata ẩn danh, tài liệu tham khảo và sơ đồ. Nếu có kết quả chính thức mới thêm abstract, bảng lớp/IoU, AP50, FN/FP, CI, kiểm citations, authorship, ethics và disclosure. Không nộp hoặc gửi song song.
+
+### Rà soát dữ liệu ngày 01/01/2027
+
+Mục III-A phân biệt 1.389 bản ghi với 1.388 mã pixel và ghi rõ chênh lệch vùng ignore. Xem [đối chiếu gốc](../Scene-readiness.md) và [37 cặp kiểm tra nền](../scene-background.csv). Ở biên 5%, 26 cặp vẫn đạt ngưỡng, 8 dưới ngưỡng và 3 thiếu điểm. Không suy ra 26 cặp cùng cảnh.
+
+Bản lọc tạm có 34 quyết định, trong đó 24 ảnh chỉ có ignore. CSV và JSON khớp nhưng chưa xác nhận việc tiếp xúc gợi ý AI. Chưa dùng các số này làm thống kê của test. Abstract mô tả protocol, cần cập nhật sau khi có kết quả chính thức.

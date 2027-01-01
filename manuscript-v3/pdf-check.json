@@ -17,21 +17,23 @@
   "files": {
     "protocol.pdf": {
       "pages": 4,
-      "bytes": 104896,
+      "bytes": 113834,
       "fonts": [
         "/AAAAAA+Arial-BoldMT",
         "/AAAAAA+ArialMT",
-        "/AKHCZK+CMEX10",
-        "/BZIVMZ+NimbusRomNo9L-ReguItal",
-        "/CAFSZL+CMSY7",
-        "/DDIEWW+CMR7",
+        "/AKHCZK+CMR10",
+        "/BZIVMZ+NimbusRomNo9L-MediItal",
+        "/CAFSZL+CMEX10",
+        "/DDIEWW+CMMI7",
+        "/FKPJSN+CMSY7",
         "/IHAIZV+NimbusRomNo9L-Regu",
-        "/IXFAWU+CMMI10",
-        "/TQTHRL+CMR10",
-        "/VDVGTR+CMMI7",
-        "/YEUUOC+CMSY10"
+        "/IXFAWU+NimbusRomNo9L-Medi",
+        "/PVTTLK+CMR7",
+        "/TQTHRL+NimbusRomNo9L-ReguItal",
+        "/VDVGTR+CMSY10",
+        "/YEUUOC+CMMI10"
       ],
-      "sha256": "874e3d59e3232c4adffc984052bc76870fa180a559cfa5097f9b7cb92c0b77a5"
+      "sha256": "d66babe9404959619d2ec10d6602b1d3a778c1ccae6ee9572b3cde328268833e"
     },
     "design.pdf": {
       "pages": 1,
@@ -44,10 +46,10 @@
     }
   },
   "source_sha256": {
-    "protocol.tex": "b916833719f6201cb5a7771d6bd4d704bc2b9fcfc336fdbcdd59ff588d2405d3",
+    "protocol.tex": "13a40d5c50cd13eea9b97f935408c277306fc2273679802e9bcc08ca77a85aa4",
     "sources.tex": "81ce9122e7ae2763161152ce54ecac69756871edfb6d3f3913bd19defed595e7",
     "draw.py": "dd7eb06f025e42452db1f17fc0823ebfc993da3e596c7759b7b3e90cdd6893d9",
-    "Reviewer-map.md": "48474c02aa39ab5998f39c256c519d1bddfc6b2deaddba4a8fc03b4d349a7f7e",
-    "check.py": "6b9f336f0a0f6d8a657b5cecd9a151df08774a61665df3470b28373340f58c66"
+    "Reviewer-map.md": "2771afbb76e5fe5397eed389d1aa3e9c5c5b941cc6442ad752cad258dc04ff25",
+    "check.py": "fffe2dde23ab7c2cc6cda08d3ef5a0ab8c1f65945e6b3e70331172deef753f0f"
   }
 }
