@@ -5,6 +5,8 @@ or approval/lock updates. The provisional group count is not a proof of
 independence or eligibility for test release.
 """
 import argparse
+from hashlib import sha256
+import io
 from collections import Counter, defaultdict
 import csv
 import json
@@ -169,19 +171,73 @@ def summarize(canonical, records, target=GROUP_TARGET):
                      'manual deduplication, annotation, provenance review and supervisor approval remain separate.')
 
 
+def unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('Repeated JSON key in backup')
+    return result
+
+
+def reconcile(records, raw):
+    """Both review pages export only decided rows in JSON, in arbitrary order."""
+    backup = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_keys)
+    if not isinstance(backup, list):
+        raise ValueError('Backup must be a JSON list')
+    expected = {r.get('id'):r for _,r,_ in records if r.get('decision')}
+    seen = set()
+    errors = []
+    for n, entry in enumerate(backup, 1):
+        if (not isinstance(entry,dict) or set(entry) != {'id', *REVIEW}
+                or not all(isinstance(v,str) for v in entry.values())):
+            raise ValueError(f'Invalid backup row {n}')
+        key = entry['id']
+        if key in seen:
+            errors.append(dict(row=n, code='duplicate_backup_id'))
+        seen.add(key)
+        if key not in expected:
+            errors.append(dict(row=n, code='unexpected_backup_id'))
+        else:
+            changed = [f for f in REVIEW if entry[f] != expected[key].get(f)]
+            if changed:
+                errors.append(dict(row=n, code='different_review', fields=changed))
+    missing = len(set(expected)-seen)
+    return dict(rows=len(backup), missing=missing, errors=errors,
+                matches=not errors and not missing)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('review_csv', type=Path, help='CSV exported from Review.html (partial decision progress allowed)')
     parser.add_argument('--require-complete', action='store_true',
                         help='Exit 1 if any canonical row lacks a valid recorded decision; never authorizes test release')
+    parser.add_argument('--backup', type=Path, help='Check a JSON snapshot from the same export session')
+    parser.add_argument('--summary-only', action='store_true', help='Omit per-image IDs and error details')
     args = parser.parse_args(argv)
     try:
-        index = canonical_index(load_csv(CANONICAL))
-        report = summarize(index, load_csv(args.review_csv))
+        data = {'queue':CANONICAL.read_bytes(),'csv':args.review_csv.read_bytes()}
+        def parse(key):
+            return read_csv(io.StringIO(data[key].decode('utf-8-sig'), newline=''))
+        index = canonical_index(parse('queue'))
+        records = parse('csv')
+        report = summarize(index, records)
+        report['backup'] = None
+        if args.backup:
+            data['backup'] = args.backup.read_bytes()
+            report['backup'] = reconcile(records, data['backup'])
+        report['sha256'] = {k:sha256(v).hexdigest() for k,v in data.items()}
+        report['paired_export_complete'] = bool(report['review_rows_complete']
+                and report['backup'] and report['backup']['matches'])
+        if args.summary_only:
+            for key in ('issues','warnings','duplicate_ids','missing_ids'):
+                report[key+'_count'] = len(report.pop(key))
+            if report['backup']:
+                report['backup']['error_count'] = len(report['backup'].pop('errors'))
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
-        print(json.dumps(dict(error=str(exc), scope='review_csv_validation_only'), ensure_ascii=False), file=sys.stderr)
+        print(json.dumps(dict(error=type(exc).__name__ if args.summary_only else str(exc), scope='review_csv_validation_only'), ensure_ascii=False), file=sys.stderr)
         return 2
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if report['backup'] and not report['backup']['matches']:
+        return 1
     if not report['integrity_ok'] or (args.require_complete and not report['review_rows_complete']):
         return 1
     return 0
