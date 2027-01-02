@@ -1,0 +1,24 @@
+{
+  "status": "provisional",
+  "excluded": [
+    1173
+  ],
+  "retained_duplicate": 1305,
+  "license_1305": {
+    "title": "000000",
+    "credit": "pedro proenza",
+    "source": "https://www.flickr.com/photos/161647545@N08/46958400482/",
+    "terms": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "pending": [
+    "Metal lid review",
+    "scene group review"
+  ],
+  "sha256": {
+    "mapping.csv": "4d58ee3731cd3db0d750e5cbf1a079bd808dd8de3d3c129ca0a3240f422410e0",
+    "taco-candidate.csv": "da2104106e58ba9ae7a998662fb578f8512d5d4c68d0917aee1a79b7b37d7d81",
+    "annotations.json": "812c2e3f0d336b437f276597715de2abb08bb8a641599c45f593d233ec66457b",
+    "images.csv": "b151a7b025fe4703ab2e50dbe71e3add3f29faceeecfbec6b7c0bf2001231142",
+    "counts.csv": "17aa1920b37b57eb5c0c5c914d2b2cb94e9739ab66624cf3b36626d33c64ebf7"
+  }
+}

@@ -8,17 +8,17 @@ Carded blister pack,1,ignore,ignore,1
 Cigarette,667,ignore,ignore,632
 Clear plastic bottle,285,plastic,plastic,285
 Corrugated carton,64,cardboard,cardboard,64
-Crisp packet,39,ignore,ignore,23
+Crisp packet,39,ignore,plastic,23
 Disposable food container,38,ignore,ignore,25
 Disposable plastic cup,104,plastic,plastic,104
 Drink can,229,metal,metal,229
 Drink carton,45,cardboard,cardboard,45
 Egg carton,11,cardboard,cardboard,11
-Foam cup,13,ignore,ignore,8
-Foam food container,15,ignore,ignore,6
+Foam cup,13,ignore,plastic,8
+Foam food container,15,ignore,plastic,6
 Food Can,34,metal,metal,34
 Food waste,8,organic,ignore,8
-Garbage bag,31,ignore,ignore,21
+Garbage bag,31,ignore,plastic,21
 Glass bottle,104,glass,glass,104
 Glass cup,6,glass,glass,6
 Glass jar,6,glass,glass,6
@@ -49,13 +49,13 @@ Pop tab,99,ignore,metal,94
 Rope & strings,29,plastic,ignore,29
 Scrap metal,20,metal,metal,20
 Shoe,7,ignore,ignore,3
-Single-use carrier bag,61,ignore,ignore,41
+Single-use carrier bag,61,ignore,plastic,41
 Six pack rings,5,ignore,ignore,3
 Spread tub,9,ignore,ignore,4
 Squeezable tube,7,ignore,ignore,6
 Styrofoam piece,112,plastic,plastic,112
-Tissues,42,ignore,ignore,36
-Toilet tube,5,ignore,ignore,5
+Tissues,42,ignore,paper,36
+Toilet tube,5,ignore,cardboard,5
 Tupperware,4,ignore,ignore,2
 Unlabeled litter,517,ignore,ignore,479
 Wrapping paper,12,paper,paper,12
