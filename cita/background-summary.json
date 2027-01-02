@@ -1,0 +1,37 @@
+{
+  "groups": 95,
+  "pairs_per_source": {
+    "metadata/review_pairs.csv": 7,
+    "metadata/time-pairs.csv": 243,
+    "scene-links.csv": 5,
+    "scene-candidates.csv": 36
+  },
+  "distinct_pairs": 283,
+  "images": 1388,
+  "swapped_dimensions": 141,
+  "windows": 1386,
+  "skipped": [
+    "98",
+    "209"
+  ],
+  "sample_size": 100,
+  "review": "pending",
+  "official_training": false,
+  "inventory_sha256": "b151a7b025fe4703ab2e50dbe71e3add3f29faceeecfbec6b7c0bf2001231142",
+  "by_part": {
+    "0": 457,
+    "1": 469,
+    "2": 460
+  },
+  "sample_by_part": {
+    "0": 35,
+    "2": 29,
+    "1": 36
+  },
+  "train_by_round": [
+    926,
+    917,
+    929
+  ],
+  "windows_sha256": "5743bbcab93011bf9cf02649870570cd8ea52417913caeddb86486bfa093cae0"
+}
