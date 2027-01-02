@@ -1,0 +1,111 @@
+{
+  "smoke_only": true,
+  "background_review": "geometry_only",
+  "input_sha256": "d6121ec3331552caf5e003786819c19d3dd977fa0bada162efc3c02444a73baf",
+  "parts": [
+    {
+      "part": 0,
+      "counts": {
+        "plastic": 35,
+        "paper": 4,
+        "metal": 2,
+        "glass": 27,
+        "cardboard": 3
+      },
+      "bg": 8,
+      "groups_by_band": [
+        5,
+        5,
+        3
+      ]
+    },
+    {
+      "part": 1,
+      "counts": {
+        "metal": 4,
+        "glass": 3,
+        "paper": 1,
+        "plastic": 16,
+        "cardboard": 2
+      },
+      "bg": 8,
+      "groups_by_band": [
+        6,
+        6,
+        1
+      ]
+    },
+    {
+      "part": 2,
+      "counts": {
+        "plastic": 15,
+        "cardboard": 2,
+        "metal": 3,
+        "paper": 2,
+        "glass": 1
+      },
+      "bg": 8,
+      "groups_by_band": [
+        4,
+        5,
+        5
+      ]
+    }
+  ],
+  "schedules": {
+    "r1-17-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "1cab6634aac2504f71070958f9d0cb9d0b4c472aeaf874ef88db90fd1a7a969f"
+    },
+    "r1-42-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "0adb3e5f4363983a1e181782570fcc65ccc59dbf6e6370e3506f6c1ddaa40ca0"
+    },
+    "r1-73-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "69a8820710fde5c50374d0f79aee961438f14a66ed21ef6438e47fd371ea22aa"
+    },
+    "r2-17-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "aaf966993c7f16c0bd6a6d50381c6f25ec5909f4abdb89252eb8bfd87c37519a"
+    },
+    "r2-42-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "b0a34d0ab8b50222c6ccf729a03c9f0777e94af1382ae488a2519b43f766689b"
+    },
+    "r2-73-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "7e295159c41b1808fe19221df1357a3ddee1096a008fbb06a53ec5a5a1a1d018"
+    },
+    "r3-17-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "9accc4697ff92376e74f6975c24d7a401c3256f6b7a92249b4c00da67f3638f1"
+    },
+    "r3-42-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "7716aac81717d1e5c78ab399fffcba2abc9451f82a388540dd07e0046abdbad4"
+    },
+    "r3-73-A": {
+      "slots": 64,
+      "replacements": 0,
+      "backgrounds": 8,
+      "sha256": "159f7a9a7dd16f782433d337d704e610bbaaa2e3b65d9b3b4f17370c16e82ad0"
+    }
+  }
+}

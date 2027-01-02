@@ -116,7 +116,7 @@ def process(archive, logs, out):
                                 counts['material_matched']+=1
                         manifest.write(json.dumps(row)+'\n')
             summary[split]=dict(counts)
-    (out/'report.json').write_text(json.dumps(dict(smoke_only=True,policy=POLICY,rounds=report),indent=2))
+    (out/'report.json').write_text(json.dumps(dict(smoke_only=True,input_sha256=sha256(archive.read_bytes()).hexdigest(),policy=POLICY,rounds=report),indent=2))
     return report
 
 

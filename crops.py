@@ -118,9 +118,16 @@ def balanced(rows,stream):
         yield next(pools[label])
 
 
-def draws(matched, backgrounds, seed, *, baseline=False):
+def draws(matched, backgrounds, seed, *, baseline=False, rehearsal=None):
     """Emit one shared slot per draw. D and C use the same substitution flag."""
-    if seed not in CFG['classifier_seeds']:
+    config=CFG if rehearsal is None else rehearsal
+    if rehearsal is not None:
+        if config.get('status')!='smoke_only' or config.get('official_training') is not False:
+            raise ValueError('Restricted to CITA rehearsal')
+        for key in ('size_breaks_640','pad_px','input_px','match_iou'):
+            if config[key]!=CFG[key]:
+                raise ValueError('Geometry mismatch')
+    if seed not in config['classifier_seeds']:
         raise ValueError('Unregistered seed')
     for r in matched:
         if r['split']!='train' or r['label'] not in CLASSES: raise ValueError('Bad target')
@@ -133,7 +140,8 @@ def draws(matched, backgrounds, seed, *, baseline=False):
         raise ValueError('Repeated target')
     for r in backgrounds:
         if (r['split'] != 'train' or r['source_type'] != 'random_window'
-                or r['review_status'] != 'approved' or r['label'] != BG):
+                or r['review_status'] != ('approved' if rehearsal is None else 'geometry_only')
+                or r['label'] != BG):
             raise ValueError('Unapproved background')
     if len({r['group_id'] for r in matched}) < 2 and not baseline:
         raise ValueError('No independent donor group')
@@ -147,15 +155,18 @@ def draws(matched, backgrounds, seed, *, baseline=False):
     mix = random.Random(stream+'flags')
     aug = random.Random(stream+'augmentation')
     donors = random.Random(stream+'donors')
-    steps = CFG['baseline_updates' if baseline else 'continuation_updates']
+    steps = config['baseline_updates' if baseline else 'continuation_updates']
     for step in range(steps):
-        for slot in range(CFG['batch']):
-            is_bg = slot < CFG['background_slots']
+        if rehearsal is not None and not baseline:
+            slots=range(config['background_slots'],config['batch'])
+            selected=set(mix.sample(slots,round(len(slots)*config['mix'])))
+        for slot in range(config['batch']):
+            is_bg = slot < config['background_slots']
             r = next(bg if is_bg else obj)
             box = r['gt_box']
             boxes = {'A':box} if baseline else dict.fromkeys('BCDE',box)
             donor_id, retries = None, 0
-            flag = not baseline and not is_bg and mix.random() < CFG['mix']
+            flag = not baseline and not is_bg and (mix.random() < config['mix'] if rehearsal is None else slot in selected)
             if flag:
                 for _ in range(1000):
                     donor = donors.choice(bands[size_band(r)])
@@ -164,7 +175,7 @@ def draws(matched, backgrounds, seed, *, baseline=False):
                     err = residual(donor['gt_box'],donor['det_box'])
                     jitter = simulate(box,err,r['size'])
                     if jitter:
-                        bound=CFG['jitter_bound']
+                        bound=config['jitter_bound']
                         e=simulate(box,[random_box.uniform(-bound,bound) for _ in range(4)],r['size'])
                         if e is None: raise ValueError('Empty E')
                         boxes.update(C=r['det_box'],D=jitter,E=e)

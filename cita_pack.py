@@ -6,7 +6,30 @@ import io
 import zipfile
 
 
-def pack():
+def select(ids, rows, objects, cats):
+    """Use only previously rehearsed images. Prefer distinct scenes per material."""
+    pool = [k for k in ids if k in rows and
+            not any(cats[a['category_id']]=='Metal lid' for a in objects[k])]
+    seen = {c:set() for c in LABELS[:-1]}
+    chosen = []
+    while pool and len(chosen)<8:
+        def score(k):
+            r=rows[k]
+            new=[c for c in seen if int(r[c]) and r['group_id'] not in seen[c]]
+            return (sum(not seen[c] for c in new),sum(len(seen[c])<2 for c in new),
+                    len(new),sum(min(3,int(r[c])) for c in seen))
+        k=max(pool,key=score)
+        pool.remove(k)
+        chosen.append(k)
+        for c in seen:
+            if int(rows[k][c]):
+                seen[c].add(rows[k]['group_id'])
+    if len(chosen)!=8 or not all(seen.values()):
+        raise ValueError('Cannot cover all five materials')
+    return chosen
+
+
+def pack(*, balanced=False):
     inventory = json.loads((ROOT/'cita/inventory.json').read_text())
     for path in (ROOT/'mapping.csv', ROOT/'cita/images.csv', DATA/'annotations.json'):
         if sha256(path.read_bytes()).hexdigest() != inventory['sha256'][path.name]:
@@ -21,10 +44,12 @@ def pack():
         objects[str(box['image_id'])].append(box)
     rows = {r['image_id']:r for r in read('cita/images.csv')}
     manifest = []
-    target = ROOT/'local/WasteWise-smoke.zip'
+    target = ROOT/'local'/('WasteWise-five.zip' if balanced else 'WasteWise-smoke.zip')
     target.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(target, 'w') as z:
         for part, ids in enumerate(previous):
+            if balanced:
+                ids = select(ids, rows, objects, cats)
             n = 0
             for k in ids:
                 if k not in rows or any(cats[a['category_id']]=='Metal lid' for a in objects[k]):
@@ -60,4 +85,7 @@ def pack():
 
 
 if __name__ == '__main__':
-    pack()
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--balanced',action='store_true')
+    pack(balanced=parser.parse_args().balanced)
