@@ -103,11 +103,32 @@ def prepare(review, assignment, approval, output, *, screening=None):
     private.mkdir(mode=0o700)
     save(private/'key.csv', KEY_COLS, keys)
     os.chmod(private/'key.csv', 0o600)
-    json_save(private/'lock.json', dict(provenance, key_sha256=digest(private/'key.csv'),
-                                        approval_reference=ref))
+    keys.sort(key=lambda row: row['alias'])
     save(private/'aliases.csv', ('alias',), keys)
     for role in ROLES:
         save(output/(role+'.csv'), ('alias',), (r for r in keys if r['first_role'] == role))
+
+    json_save(private/'lock.json', dict(provenance, key_sha256=digest(private/'key.csv'),
+              approval_reference=ref, rosters=roster_hashes(output)))
+
+
+def roster_hashes(folder):
+    files = ['private/aliases.csv'] + [role+'.csv' for role in ROLES]
+    return {name: digest(folder/name) for name in files}
+
+
+def verify_roster(private, path, *, cross=False):
+    private, path = Path(private).resolve(), Path(path).resolve()
+    base = path.parent.parent if path.name == 'aliases.csv' else path.parent
+    require((base/'private' == private) != cross, 'Wrong assignment phase')
+    lock = base/'private'/('draw.json' if cross else 'lock.json')
+    record = json.loads(lock.read_text())
+    require(record['key_sha256'] == digest(private/'key.csv'), 'Wrong assignment key')
+    if cross:
+        require(record['cross_sha256'] == digest(base/'private/cross.csv'), 'Cross list changed')
+    name = path.relative_to(base).as_posix()
+    require(record['rosters'].get(name) == digest(path), 'Alias roster changed')
+    return record
 
 
 def load_key(private):
@@ -127,8 +148,10 @@ def load_key(private):
 
 
 def coco_aliases(data, key):
-    seen = set()
+    seen, ids = set(), set()
     for image in data['images']:
+        require(type(image.get('id')) is int and image['id'] not in ids, 'Invalid or repeated image ID')
+        ids.add(image['id'])
         m = ALIAS.fullmatch(Path(image['file_name']).name)
         require(m is not None, 'Unexpected COCO alias')
         a = m[1].lower()+'.'+m[2].lower()
@@ -143,6 +166,7 @@ def coco_aliases(data, key):
 def draw(private, complete, first_coco, output, seed):
     """Draw 50 independently completed images from each approved first role."""
     key = load_key(private)
+    complete_sha = digest(complete)
     observed, done = set(), set()
     for r in rows(complete):
         alias = r['alias']
@@ -152,10 +176,10 @@ def draw(private, complete, first_coco, output, seed):
         if r['status'] == 'complete':
             done.add(alias)
     require(observed == set(key), 'Completion log must cover frozen assignment')
-    complete_sha = digest(complete)
     first_sha = digest(first_coco)
     first_data = json.loads(first_coco.read_text(encoding='utf-8-sig'))
-    require(done <= coco_aliases(first_data, key), 'First COCO missing completed images')
+    exported = coco_aliases(first_data, key)
+    require(done <= exported, 'First COCO missing completed images')
     require(digest(first_coco) == first_sha, 'First COCO changed')
     rng = random.Random(seed)
     picks = []
@@ -175,17 +199,21 @@ def draw(private, complete, first_coco, output, seed):
     for role in ROLES:
         save(output/(role+'.csv'), ('alias',),
              (key[a] for a in picks if key[a]['first_role'] != role))
-    json_save(restricted/'draw.json', dict(seed=seed, unit='image',
+    json_save(restricted/'draw.json', dict(seed=seed, unit='image', rosters=roster_hashes(output),
+              first_aliases=sorted(exported),
               eligible=len(key), completed=len(done), sampled=len(picks),
               completion_sha256=complete_sha, first_coco_sha256=first_sha,
               key_sha256=digest(Path(private)/'key.csv'),
               cross_sha256=digest(restricted/'cross.csv')))
 
 
-def package(private, alias_csv, source_root, output):
+def package(private, alias_csv, source_root, output, *, cross=False):
     """Copy unchanged bytes to opaque names only; no labels are copied."""
     key = load_key(private)
+    require(Path(alias_csv).name in {r+'.csv' for r in ROLES}, 'Need a role roster')
+    verify_roster(private, alias_csv, cross=cross)
     aliases = rows(alias_csv)
+    verify_roster(private, alias_csv, cross=cross)
     source_root, output = Path(source_root).resolve(), Path(output)
     seen, sources = set(), []
     for r in aliases:
@@ -209,23 +237,25 @@ def package(private, alias_csv, source_root, output):
 def restore(private, coco, aliases, output):
     """Coordinator-only restore to original file names for agreement.py."""
     key = load_key(private)
-    expected = {r['alias'] for r in rows(aliases)}
-    require(expected and expected <= key.keys(), 'Invalid expected alias roster')
     source = Path(coco)
     original_sha = digest(source)
     data = json.loads(source.read_text(encoding='utf-8-sig'))
-    seen = set()
+    seen = coco_aliases(data, key)
+    if Path(aliases).name == 'draw.json':
+        draw_path = Path(aliases)
+        record = verify_roster(private, draw_path.parent/'aliases.csv', cross=True)
+        require(draw_path.resolve() == draw_path.parent.resolve()/'draw.json', 'Wrong draw file')
+        require(original_sha == record['first_coco_sha256'], 'First COCO changed since draw')
+        expected = set(record['first_aliases'])
+    else:
+        expected = {r['alias'] for r in rows(aliases)}
+        verify_roster(private, aliases, cross=Path(aliases).name == 'aliases.csv')
+    require(seen == expected, 'COCO export missing expected images or contains extras')
     for image in data['images']:
         m = ALIAS.fullmatch(Path(image['file_name']).name)
         require(m is not None, 'Unexpected COCO alias')
         a = m[1].lower()+'.'+m[2].lower()
-        require(a in expected and a not in seen, 'Unknown, unexpected or repeated COCO alias')
-        row = key[a]
-        require((image['width'], image['height']) == (int(row['width']), int(row['height'])),
-                'COCO dimensions changed')
-        seen.add(a)
-        image['file_name'] = row['file']
-    require(seen == expected, 'COCO export missing expected images')
+        image['file_name'] = key[a]['file']
     require(digest(source) == original_sha, 'Original COCO changed')
     json_save(Path(output), data)
 
@@ -242,6 +272,8 @@ def main():
         parser = sub.add_parser(cmd)
         for name in names:
             parser.add_argument(name, type=Path)
+        if cmd == 'package':
+            parser.add_argument('--cross', action='store_true')
         if cmd == 'draw':
             parser.add_argument('--seed', type=int, required=True)
     a = p.parse_args()
@@ -250,7 +282,7 @@ def main():
     elif a.command == 'draw':
         draw(a.private, a.complete, a.first_coco, a.output, a.seed)
     elif a.command == 'package':
-        package(a.private, a.aliases, a.source, a.output)
+        package(a.private, a.aliases, a.source, a.output, cross=a.cross)
     else:
         restore(a.private, a.coco, a.aliases, a.output)
 

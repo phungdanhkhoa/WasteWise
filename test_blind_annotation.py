@@ -162,6 +162,43 @@ class BlindAnnotation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing completed images'):
             draw(private, complete, first, self.root/'cross', 17)
 
+    def test_locked_rounds_and_restoration(self):
+        self.reviews[0]['classes'] = 'ignore'
+        self.write_inputs()
+        private = self.prep()
+        key = load_key(private)
+        first = self.first_coco(key)
+        cross = self.root/'cross'
+        draw(private, self.complete(key), first, cross, 17)
+        role = cross/'student.csv'
+        self.assertEqual(csv_read(self.out/'student.csv'),
+                         sorted(csv_read(self.out/'student.csv'), key=lambda r: r['alias']))
+        package(private, role, self.source, self.root/'ok', cross=True)
+        with self.assertRaisesRegex(ValueError, 'phase'):
+            package(private, role, self.source, self.root/'wrong')
+        role.write_bytes((cross/'supervisor.csv').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'roster changed'):
+            package(private, role, self.source, self.root/'swap', cross=True)
+        record = cross/'private/draw.json'
+        restore(private, first, record, self.root/'first.json')
+        first.write_text(first.read_text()+' ')
+        with self.assertRaisesRegex(ValueError, 'since draw'):
+            restore(private, first, record, self.root/'bad')
+        roster = cross/'private/aliases.csv'
+        second = self.root/'second.json'
+        sampled = {r['alias'] for r in csv_read(roster)}
+        data = json.loads(first.read_text())
+        data['images'] = [r for r in data['images'] if r['file_name'] in sampled]
+        second.write_text(json.dumps(data))
+        restore(private, second, roster, self.root/'restored.json')
+        roster.write_bytes(roster.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError, 'roster changed'):
+            restore(private, second, roster, self.root/'bad')
+        data['images'][1]['id'] = data['images'][0]['id']
+        second.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'repeated image ID'):
+            draw(private, self.complete(key), second, self.root/'bad', 17)
+
     def test_package_byte_integrity(self):
         private = self.prep()
         key = load_key(private)
